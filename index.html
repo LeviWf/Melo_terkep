@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melós Térkép HU – 30 km-es közúti zónatervező</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">⬡</div>
+          <div>
+            <h1>Melós Térkép HU</h1>
+            <p class="subtitle">~30 km közúti zónák • 4–6 sarokpont</p>
+          </div>
+        </div>
+        <span id="storageBadge" class="storage-pill" title="Adattárolás módja">Böngésző</span>
+      </header>
+
+      <!-- Search Box with Live Autocomplete -->
+      <section class="panel search-panel">
+        <label class="field-label" for="addressInput">Cím keresése (város, utca, házszám)</label>
+        <div class="search-row">
+          <input
+            id="addressInput"
+            type="text"
+            placeholder="pl. Balatonalmádi, Petőfi Sándor u. 12..."
+            autocomplete="off"
+          />
+          <button id="searchBtn" class="btn btn-primary" title="Keresés">Keresés</button>
+        </div>
+        <ul id="searchResults" class="search-results hidden" role="listbox"></ul>
+      </section>
+
+      <!-- Zone Creation Controls -->
+      <section class="panel controls-panel">
+        <div class="control-grid">
+          <div>
+            <span class="field-label">Sarokpontok száma</span>
+            <div class="segmented" id="vertexCountGroup" role="group" aria-label="Sarokpontok száma">
+              <button type="button" class="seg-btn" data-vertices="4">4 szög</button>
+              <button type="button" class="seg-btn" data-vertices="5">5 szög</button>
+              <button type="button" class="seg-btn active" data-vertices="6">6 szög</button>
+            </div>
+          </div>
+          <div>
+            <div class="label-row">
+              <span class="field-label">Közúti sugár</span>
+              <span id="radiusValue" class="value-pill">30 km</span>
+            </div>
+            <input
+              id="radiusSlider"
+              type="range"
+              min="5"
+              max="80"
+              step="1"
+              value="30"
+            />
+          </div>
+        </div>
+
+        <div class="toggles-row">
+          <label class="checkbox-label">
+            <input id="clipHungaryChk" type="checkbox" checked />
+            <span>Országhatáron belül</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="showContourChk" type="checkbox" checked />
+            <span>Közúti kontúr</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="showLabelsChk" type="checkbox" checked />
+            <span>Pontcímkék</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Active Zone Editor & Coordinates -->
+      <section class="panel active-zone-panel hidden" id="activeZonePanel">
+        <div class="panel-title-row">
+          <h2>Kiválasztott zóna</h2>
+          <span id="activeSourceBadge" class="badge">OSRM közúti</span>
+        </div>
+
+        <div class="zone-meta-edit">
+          <label class="field-label" for="zoneNameInput">Zóna neve (átnevezhető)</label>
+          <div class="rename-row">
+            <input id="zoneNameInput" type="text" placeholder="Add meg a zóna nevét..." />
+            <button id="saveNameBtn" type="button" class="btn btn-primary btn-sm" title="Név mentése">Mentés</button>
+          </div>
+          <div class="color-swatches" id="colorSwatches"></div>
+        </div>
+
+        <div class="zone-stats" id="zoneStats"></div>
+
+        <div class="zone-actions-row">
+          <div class="mini-seg" title="Sarokpontok számának váltása">
+            <button type="button" class="mini-btn" data-resimplify="4">4</button>
+            <button type="button" class="mini-btn" data-resimplify="5">5</button>
+            <button type="button" class="mini-btn" data-resimplify="6">6</button>
+          </div>
+          <button id="recomputeBtn" class="btn btn-secondary btn-sm" title="Újraszámolás OSRM közúti adatokkal">
+            ↻ Újraszámolás
+          </button>
+          <button id="deleteActiveBtn" class="btn btn-danger btn-sm" title="Zóna törlése">
+            Törlés
+          </button>
+        </div>
+
+        <div class="coords-section">
+          <div class="panel-title-row">
+            <h3>Sarokpontok koordinátái</h3>
+            <button id="copyAllCoordsBtn" class="btn btn-ghost btn-xs">Összes másolása</button>
+          </div>
+          <p class="hint-text">A térképen a számozott pontok szabadon áthúzhatók.</p>
+          <div id="coordsList" class="coords-list"></div>
+        </div>
+
+        <div class="export-bar">
+          <span class="field-label">Export (aktív zóna):</span>
+          <div class="export-btns">
+            <button class="btn btn-outline btn-xs" data-export-active="geojson">GeoJSON</button>
+            <button class="btn btn-outline btn-xs" data-export-active="csv">CSV</button>
+            <button class="btn btn-outline btn-xs" data-export-active="kml">KML</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Saved Zones List -->
+      <section class="panel zones-list-panel">
+        <div class="panel-title-row">
+          <h2>Mentett zónák (<span id="zonesCount">0</span>)</h2>
+          <div class="export-btns">
+            <button class="btn btn-ghost btn-xs" data-export-all="geojson" title="Összes zóna GeoJSON">GeoJSON</button>
+            <button class="btn btn-ghost btn-xs" data-export-all="csv" title="Összes zóna CSV">CSV</button>
+            <button class="btn btn-ghost btn-xs" data-export-all="kml" title="Összes zóna KML">KML</button>
+          </div>
+        </div>
+        <div id="zonesList" class="zones-list">
+          <div class="empty-state">
+            Kattints a térképre Magyarországon belül, vagy keress egy címet fent!
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Map Area -->
+    <main class="map-container">
+      <div id="map"></div>
+
+      <!-- Floating Hint / Status Bar -->
+      <div class="map-floating-bar">
+        <span id="mapStatusText">Kattints bárhová a térképen új ~30 km-es zóna kijelöléséhez</span>
+        <span id="loadingSpinner" class="spinner hidden" aria-label="Számítás folyamatban"></span>
+      </div>
+
+      <!-- Basemap Switcher -->
+      <div class="basemap-switcher" id="basemapSwitcher">
+        <button type="button" class="bm-btn active" data-layer="osm">OSM</button>
+        <button type="button" class="bm-btn" data-layer="light">Világos</button>
+        <button type="button" class="bm-btn" data-layer="sat">Műhold</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./static/hu_places.js"></script>
+  <script src="./static/geo.js"></script>
+  <script src="./static/export.js"></script>
+  <script src="./static/app.js"></script>
+</body>
+</html>
