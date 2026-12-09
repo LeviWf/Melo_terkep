@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Melós Térkép HU – 30 km-es közúti zónatervező</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWUzYThhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0idXJsKCNiZykiLz4KICA8cG9seWdvbiBwb2ludHM9IjMyLDEwIDUxLDIxIDUxLDQzIDMyLDU0IDEzLDQzIDEzLDIxIiBmaWxsPSJyZ2JhKDU5LDEzMCwyNDYsMC4yOCkiIHN0cm9rZT0iIzYwYTVmYSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI1LjUiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzI1NjNlYiIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KPC9zdmc+" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWUzYThhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0idXJsKCNiZykiLz4KICA8cG9seWdvbiBwb2ludHM9IjMyLDEwIDUxLDIxIDUxLDQzIDMyLDU0IDEzLDQzIDEzLDIxIiBmaWxsPSJyZ2JhKDU5LDEzMCwyNDYsMC4yOCkiIHN0cm9rZT0iIzYwYTVmYSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI1LjUiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzI1NjNlYiIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KPC9zdmc+" />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -235,6 +237,29 @@ input[type="text"]:focus {
   margin-top: 2px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-link-btn {
+  background: rgba(59, 130, 246, 0.25);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+
+.share-link-btn:hover {
+  background: rgba(59, 130, 246, 0.45);
+}
+
 .storage-pill {
   font-size: 10.5px;
   font-weight: 600;
@@ -244,6 +269,12 @@ input[type="text"]:focus {
   padding: 3px 8px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.storage-pill.cloud-ok {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.4);
 }
 
 .rename-row {
@@ -873,7 +904,10 @@ input[type="range"] {
             <p class="subtitle">~30 km közúti zónák • 4–6 sarokpont</p>
           </div>
         </div>
-        <span id="storageBadge" class="storage-pill" title="Adattárolás módja">Böngésző</span>
+        <div class="header-actions">
+          <button id="shareLinkBtn" type="button" class="share-link-btn" title="Megosztási link másolása">🔗 Megosztás</button>
+          <span id="storageBadge" class="storage-pill" title="Adattárolás módja">Böngésző</span>
+        </div>
       </header>
 
       <!-- Search Box with Live Autocomplete -->
@@ -1029,6 +1063,9 @@ input[type="range"] {
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
+  <script>
+    window.SUPABASE_CONFIG = {"url": "https://hxtrmohwkqduumgjkyow.supabase.co", "anonKey": "sb_publishable_G8H2O-yW7Chxbb3D_X4qDg_klzSTSKc"};
+  </script>
   <script>
 // Fast local index of major Hungarian cities, towns, Budapest districts & Balaton settlements
 // Enables 0ms instant autocomplete and instant nearest-place naming on map click
@@ -2186,8 +2223,11 @@ ${placemarks}
   ];
 
   const LOCAL_STORAGE_KEY = "melos_terkep_hu_zones_v1";
+  const SUPABASE_CFG_KEY = "melos_terkep_hu_supabase_v1";
 
   const state = {
+    storageMode: "local", // "supabase" | "sqlite" | "local"
+    supabase: null, // { url, anonKey }
     useBackend: false,
     zones: [],
     activeZoneId: null,
@@ -2210,6 +2250,7 @@ ${placemarks}
   // --- DOM refs ---
   const el = {
     storageBadge: document.getElementById("storageBadge"),
+    shareLinkBtn: document.getElementById("shareLinkBtn"),
     addressInput: document.getElementById("addressInput"),
     searchBtn: document.getElementById("searchBtn"),
     searchResults: document.getElementById("searchResults"),
@@ -2337,12 +2378,95 @@ ${placemarks}
     return data;
   }
 
+  function toBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function fromBase64Url(b64) {
+    const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
+    const bin = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeZonesToHash(zones) {
+    const compact = zones.map((z) => ({
+      n: z.name,
+      c: [Number(z.center.lat.toFixed(5)), Number(z.center.lon.toFixed(5))],
+      r: z.radius_km,
+      k: z.color,
+      s: z.source === "osrm" ? "o" : "f",
+      v: z.vertices.map((p) => [
+        Number(p.lat.toFixed(5)),
+        Number(p.lon.toFixed(5)),
+      ]),
+    }));
+    return toBase64Url(JSON.stringify(compact));
+  }
+
+  function decodeZonesFromHash(hashStr) {
+    try {
+      if (!hashStr || !hashStr.startsWith("#z=")) return null;
+      const raw = fromBase64Url(hashStr.slice(3));
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return null;
+      return arr
+        .filter((item) => item && Array.isArray(item.c) && Array.isArray(item.v) && item.v.length >= 3)
+        .map((item) => {
+          const vertices = item.v.map(([lat, lon]) => ({ lat: Number(lat), lon: Number(lon) }));
+          const metrics = window.ZoneGeo.polygonMetrics(vertices);
+          return {
+            id: generateId(),
+            name: String(item.n || "Megosztott zóna"),
+            address: String(item.n || ""),
+            center: { lat: Number(item.c[0]), lon: Number(item.c[1]) },
+            radius_km: Number(item.r || 30),
+            vertex_count: vertices.length,
+            color: String(item.k || "#2563eb"),
+            clip_hungary: true,
+            source: item.s === "o" ? "osrm" : "fallback",
+            vertices,
+            raw_contour: [],
+            area_km2: metrics.area_km2,
+            perimeter_km: metrics.perimeter_km,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+        });
+    } catch (err) {
+      console.warn("URL hash dekódolási hiba:", err);
+      return null;
+    }
+  }
+
+  function syncUrlHash() {
+    try {
+      if (!state.zones.length) {
+        if (location.hash) {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+        return;
+      }
+      const encoded = encodeZonesToHash(state.zones);
+      if (encoded.length < 16000) {
+        history.replaceState(null, "", "#z=" + encoded);
+      }
+    } catch (_) {
+      // ignore history errors on file://
+    }
+  }
+
   function saveZonesToLocalStorage() {
     try {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.zones));
     } catch (err) {
       console.warn("localStorage mentési hiba:", err);
     }
+    syncUrlHash();
   }
 
   function loadZonesFromLocalStorage() {
@@ -2354,15 +2478,101 @@ ${placemarks}
     }
   }
 
+  function normalizeSupabaseUrl(rawUrl) {
+    return String(rawUrl || "")
+      .trim()
+      .replace(/\/+$/, "")
+      .replace(/\/rest\/v1$/i, "");
+  }
+
+  function getSupabaseConfig() {
+    const inline = window.SUPABASE_CONFIG || {};
+    if (inline.url && inline.anonKey) {
+      return {
+        url: normalizeSupabaseUrl(inline.url),
+        anonKey: String(inline.anonKey).trim(),
+      };
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || "null");
+      if (saved && saved.url && saved.anonKey) {
+        return {
+          url: normalizeSupabaseUrl(saved.url),
+          anonKey: String(saved.anonKey).trim(),
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function supabaseRequest(path, options = {}) {
+    const cfg = state.supabase;
+    if (!cfg) throw new Error("Supabase nincs beállítva");
+    const headers = {
+      apikey: cfg.anonKey,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    };
+    // Legacy JWT anon keys (eyJ...) also use Authorization: Bearer;
+    // new sb_publishable_... keys use apikey header directly.
+    if (cfg.anonKey.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${cfg.anonKey}`;
+    }
+    const res = await fetch(`${cfg.url}/rest/v1/${path}`, {
+      ...options,
+      headers,
+    });
+    if (res.status === 204) return null;
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) {
+      const msg = (data && (data.message || data.error || data.hint)) || `HTTP ${res.status}`;
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function toSupabaseRow(z) {
+    return {
+      id: z.id,
+      name: z.name,
+      address: z.address || "",
+      center: z.center,
+      radius_km: z.radius_km,
+      vertex_count: z.vertices.length,
+      color: z.color || "#2563eb",
+      clip_hungary: z.clip_hungary !== false,
+      source: z.source || "osrm",
+      vertices: z.vertices,
+      raw_contour: z.raw_contour || [],
+      area_km2: z.area_km2 || 0,
+      perimeter_km: z.perimeter_km || 0,
+      created_at: z.created_at || new Date().toISOString(),
+      updated_at: z.updated_at || new Date().toISOString(),
+    };
+  }
+
   const Store = {
     async detectBackend() {
+      const sbCfg = getSupabaseConfig();
+      if (sbCfg) {
+        state.supabase = sbCfg;
+        state.storageMode = "supabase";
+        state.useBackend = true;
+        el.storageBadge.textContent = "☁️ Supabase";
+        el.storageBadge.classList.add("cloud-ok");
+        el.storageBadge.title = "Felhő szinkronizálás aktív (Supabase)";
+        return;
+      }
+
       if (
         location.protocol === "file:" ||
         location.hostname.endsWith("github.io")
       ) {
+        state.storageMode = "local";
         state.useBackend = false;
         el.storageBadge.textContent = "Böngésző";
-        el.storageBadge.title = "Zónák helyben, a böngészőben mentve (GitHub Pages mód)";
+        el.storageBadge.title = "Zónák helyben, a böngészőben mentve";
         return;
       }
       try {
@@ -2371,6 +2581,7 @@ ${placemarks}
         const res = await fetch("./api/health", { signal: controller.signal });
         clearTimeout(t);
         if (res.ok) {
+          state.storageMode = "sqlite";
           state.useBackend = true;
           el.storageBadge.textContent = "SQLite";
           el.storageBadge.title = "Zónák a helyi SQLite adatbázisban mentve";
@@ -2379,12 +2590,17 @@ ${placemarks}
       } catch (_) {
         // fallback to localStorage
       }
+      state.storageMode = "local";
       state.useBackend = false;
       el.storageBadge.textContent = "Böngésző";
     },
 
     async list() {
-      if (state.useBackend) {
+      if (state.storageMode === "supabase") {
+        const rows = await supabaseRequest("zones?select=*&order=created_at.desc");
+        return Array.isArray(rows) ? rows : [];
+      }
+      if (state.storageMode === "sqlite") {
         const data = await api("./api/zones");
         return data.zones || [];
       }
@@ -2402,7 +2618,15 @@ ${placemarks}
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
-      if (state.useBackend) {
+      if (state.storageMode === "supabase") {
+        const rows = await supabaseRequest("zones", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(toSupabaseRow(enriched)),
+        });
+        return (Array.isArray(rows) && rows[0]) || enriched;
+      }
+      if (state.storageMode === "sqlite") {
         const res = await api("./api/zones", {
           method: "POST",
           body: JSON.stringify(enriched),
@@ -2426,7 +2650,21 @@ ${placemarks}
         merged.perimeter_km = metrics.perimeter_km;
         merged.vertex_count = patch.vertices.length;
       }
-      if (state.useBackend) {
+      if (state.storageMode === "supabase") {
+        const sbPatch = { ...patch, updated_at: merged.updated_at };
+        if (patch.vertices) {
+          sbPatch.area_km2 = merged.area_km2;
+          sbPatch.perimeter_km = merged.perimeter_km;
+          sbPatch.vertex_count = merged.vertex_count;
+        }
+        const rows = await supabaseRequest(`zones?id=eq.${encodeURIComponent(zoneId)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(sbPatch),
+        });
+        return (Array.isArray(rows) && rows[0]) || merged;
+      }
+      if (state.storageMode === "sqlite") {
         const res = await api(`./api/zones/${zoneId}`, {
           method: "PUT",
           body: JSON.stringify(patch),
@@ -2437,7 +2675,13 @@ ${placemarks}
     },
 
     async remove(zoneId) {
-      if (state.useBackend) {
+      if (state.storageMode === "supabase") {
+        await supabaseRequest(`zones?id=eq.${encodeURIComponent(zoneId)}`, {
+          method: "DELETE",
+        });
+        return;
+      }
+      if (state.storageMode === "sqlite") {
         await api(`./api/zones/${zoneId}`, { method: "DELETE" });
       }
     },
@@ -3237,13 +3481,70 @@ ${placemarks}
     });
   });
 
+  if (el.shareLinkBtn) {
+    el.shareLinkBtn.addEventListener("click", async () => {
+      if (!state.zones.length) {
+        showToast("Előbb jelölj ki legalább egy zónát a megosztáshoz!");
+        return;
+      }
+      syncUrlHash();
+      const shareUrl = location.href;
+      try {
+        await window.ZoneExport.copyText(shareUrl);
+        showToast(
+          `Megosztási link másolva (${state.zones.length} zóna)! Küldd el bármelyik eszközödre.`,
+          3500
+        );
+      } catch (_) {
+        showToast("A címsorban lévő link frissítve – másold ki onnan!", 3500);
+      }
+    });
+  }
+
+  // Auto-refresh from Supabase when switching back to this tab
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && state.storageMode === "supabase" && !state.isComputing) {
+      try {
+        const latest = await Store.list();
+        state.zones = latest;
+        if (state.activeZoneId && !state.zones.some((z) => z.id === state.activeZoneId)) {
+          state.activeZoneId = state.zones.length ? state.zones[0].id : null;
+        }
+        renderAllZonesOnMap();
+        renderActiveZonePanel();
+        renderZonesList();
+      } catch (_) {}
+    }
+  });
+
   // --- Initial Load ---
   async function init() {
     await Store.detectBackend();
     try {
+      const fromUrl = decodeZonesFromHash(location.hash);
+      if (fromUrl && fromUrl.length > 0) {
+        state.zones = fromUrl;
+        state.activeZoneId = state.zones[0].id;
+        if (!state.useBackend) saveZonesToLocalStorage();
+        renderAllZonesOnMap();
+        renderActiveZonePanel();
+        renderZonesList();
+        const group = L.featureGroup(
+          Array.from(state.layersByZoneId.values())
+            .map((b) => b.polygon)
+            .filter(Boolean)
+        );
+        if (group.getLayers().length) {
+          map.fitBounds(group.getBounds(), { padding: [45, 45] });
+        }
+        showToast(`${fromUrl.length} megosztott zóna betöltve a linkből!`, 3000);
+        return;
+      }
+
       state.zones = await Store.list();
       if (state.zones.length) {
         state.activeZoneId = state.zones[0].id;
+        if (state.storageMode === "local") syncUrlHash();
       }
       renderAllZonesOnMap();
       renderActiveZonePanel();
