@@ -10,7 +10,856 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin=""
   />
-  <link rel="stylesheet" href="./static/styles.css" />
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --radius: 10px;
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.app-shell {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 400px;
+  min-width: 360px;
+  max-width: 440px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+.sidebar-header {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #60a5fa;
+}
+
+.sidebar-header h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.panel {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.panel h2 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.panel h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.label-row .field-label {
+  margin-bottom: 0;
+}
+
+.value-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  background: #eff6ff;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Search */
+.search-panel {
+  position: relative;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.search-results {
+  list-style: none;
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.search-results li {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.search-results li:last-child {
+  border-bottom: none;
+}
+
+.search-results li:hover,
+.search-results li.highlighted {
+  background: #eff6ff;
+  color: var(--primary);
+}
+
+.sr-title {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.search-results li:hover .sr-title,
+.search-results li.highlighted .sr-title {
+  color: var(--primary);
+}
+
+.sr-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.storage-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.rename-row {
+  display: flex;
+  gap: 6px;
+}
+
+.zone-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rename-icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+
+.rename-icon-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+/* Controls */
+.control-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--surface-muted);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-label input {
+  accent-color: var(--primary);
+}
+
+/* Buttons */
+.btn {
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-secondary {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: #fee2e2;
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-outline:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--primary);
+  padding: 4px 8px;
+}
+
+.btn-ghost:hover {
+  background: #eff6ff;
+}
+
+.btn-sm {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.btn-xs {
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.icon-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+/* Active Zone */
+.active-zone-panel {
+  background: #fafcff;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge.fallback {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.zone-meta-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.color-swatches {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.swatch:hover {
+  transform: scale(1.12);
+}
+
+.swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px #fff inset;
+}
+
+.zone-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.stat-card .stat-label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.stat-card .stat-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.zone-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.mini-seg {
+  display: inline-flex;
+  background: var(--surface-muted);
+  padding: 2px;
+  border-radius: 7px;
+}
+
+.mini-btn {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.mini-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Coordinates list */
+.coords-section {
+  margin-top: 8px;
+}
+
+.hint-text {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.coords-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.coord-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.coord-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coord-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.coord-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  user-select: all;
+}
+
+.coord-dist {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.copy-mini {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.copy-mini:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.export-bar .field-label {
+  margin-bottom: 0;
+}
+
+.export-btns {
+  display: flex;
+  gap: 5px;
+}
+
+/* Saved Zones List */
+.zones-list-panel {
+  flex: 1;
+  border-bottom: none;
+}
+
+.zones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zone-card {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+  cursor: pointer;
+  background: var(--surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.zone-card:hover {
+  border-color: #cbd5e1;
+}
+
+.zone-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.zone-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zone-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.zone-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.zone-card-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.empty-state {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px 12px;
+  background: var(--surface-muted);
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+/* Map Area */
+.map-container {
+  flex: 1;
+  position: relative;
+  height: 100%;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.map-floating-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 800;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  max-width: calc(100% - 100px);
+  text-align: center;
+}
+
+.basemap-switcher {
+  position: absolute;
+  bottom: 24px;
+  right: 16px;
+  z-index: 800;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 3px;
+  display: flex;
+  gap: 2px;
+  box-shadow: var(--shadow);
+}
+
+.bm-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bm-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+/* Custom Leaflet Vertex Marker */
+.vertex-marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+  transition: transform 0.1s;
+}
+
+.vertex-marker:hover {
+  transform: scale(1.18);
+}
+
+.center-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.vertex-tooltip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Spinner & Toast */
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .app-shell {
+    flex-direction: column-reverse;
+  }
+
+  .sidebar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 48vh;
+    border-right: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .map-container {
+    height: 52vh;
+  }
+
+  .mobile-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -180,9 +1029,2233 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
     crossorigin=""
   ></script>
-  <script src="./static/hu_places.js"></script>
-  <script src="./static/geo.js"></script>
-  <script src="./static/export.js"></script>
-  <script src="./static/app.js"></script>
+  <script>
+// Fast local index of major Hungarian cities, towns, Budapest districts & Balaton settlements
+// Enables 0ms instant autocomplete and instant nearest-place naming on map click
+
+window.HuPlaces = (() => {
+  // Format: [name, county/subtitle, lat, lon]
+  const PLACES = [
+    ["Budapest", "Főváros", 47.4979, 19.0402],
+    ["Budapest I. kerület (Budavár)", "Budapest", 47.4969, 19.0355],
+    ["Budapest II. kerület", "Budapest", 47.5290, 19.0190],
+    ["Budapest III. kerület (Óbuda)", "Budapest", 47.5416, 19.0450],
+    ["Budapest IV. kerület (Újpest)", "Budapest", 47.5622, 19.0897],
+    ["Budapest V. kerület (Belváros)", "Budapest", 47.4980, 19.0510],
+    ["Budapest VI. kerület (Terézváros)", "Budapest", 47.5060, 19.0640],
+    ["Budapest VII. kerület (Erzsébetváros)", "Budapest", 47.5005, 19.0705],
+    ["Budapest VIII. kerület (Józsefváros)", "Budapest", 47.4900, 19.0810],
+    ["Budapest IX. kerület (Ferencváros)", "Budapest", 47.4760, 19.0770],
+    ["Budapest X. kerület (Kőbánya)", "Budapest", 47.4820, 19.1420],
+    ["Budapest XI. kerület (Újbuda)", "Budapest", 47.4680, 19.0310],
+    ["Budapest XII. kerület (Hegyvidék)", "Budapest", 47.4950, 19.0050],
+    ["Budapest XIII. kerület (Angyalföld)", "Budapest", 47.5300, 19.0680],
+    ["Budapest XIV. kerület (Zugló)", "Budapest", 47.5150, 19.1080],
+    ["Budapest XV. kerület", "Budapest", 47.5610, 19.1260],
+    ["Budapest XVI. kerület", "Budapest", 47.5180, 19.1800],
+    ["Budapest XVII. kerület (Rákosmente)", "Budapest", 47.4800, 19.2560],
+    ["Budapest XVIII. kerület", "Budapest", 47.4360, 19.1930],
+    ["Budapest XIX. kerület (Kispest)", "Budapest", 47.4520, 19.1400],
+    ["Budapest XX. kerület (Pesterzsébet)", "Budapest", 47.4330, 19.1100],
+    ["Budapest XXI. kerület (Csepel)", "Budapest", 47.4200, 19.0700],
+    ["Budapest XXII. kerület (Budafok)", "Budapest", 47.4240, 19.0260],
+    ["Budapest XXIII. kerület (Soroksár)", "Budapest", 47.3960, 19.1160],
+    // Megyeszékhelyek és nagyvárosok
+    ["Debrecen", "Hajdú-Bihar vármegye", 47.5316, 21.6273],
+    ["Szeged", "Csongrád-Csanád vármegye", 46.2530, 20.1414],
+    ["Miskolc", "Borsod-Abaúj-Zemplén vármegye", 48.1035, 20.7784],
+    ["Pécs", "Baranya vármegye", 46.0727, 18.2323],
+    ["Győr", "Győr-Moson-Sopron vármegye", 47.6875, 17.6504],
+    ["Nyíregyháza", "Szabolcs-Szatmár-Bereg vármegye", 47.9554, 21.7167],
+    ["Kecskemét", "Bács-Kiskun vármegye", 46.8964, 19.6897],
+    ["Székesfehérvár", "Fejér vármegye", 47.1860, 18.4221],
+    ["Szombathely", "Vas vármegye", 47.2307, 16.6218],
+    ["Szolnok", "Jász-Nagykun-Szolnok vármegye", 47.1621, 20.1825],
+    ["Érd", "Pest vármegye", 47.3919, 18.9136],
+    ["Tatabánya", "Komárom-Esztergom vármegye", 47.5692, 18.4048],
+    ["Sopron", "Győr-Moson-Sopron vármegye", 47.6817, 16.5845],
+    ["Kaposvár", "Somogy vármegye", 46.3594, 17.7968],
+    ["Veszprém", "Veszprém vármegye", 47.0933, 17.9115],
+    ["Békéscsaba", "Békés vármegye", 46.6736, 21.0877],
+    ["Zalaegerszeg", "Zala vármegye", 46.8417, 16.8416],
+    ["Eger", "Heves vármegye", 47.9025, 20.3772],
+    ["Nagykanizsa", "Zala vármegye", 46.4535, 16.9910],
+    ["Dunaújváros", "Fejér vármegye", 46.9619, 18.9355],
+    ["Hódmezővásárhely", "Csongrád-Csanád vármegye", 46.4181, 20.3300],
+    ["Salgótarján", "Nógrád vármegye", 48.0935, 19.7999],
+    ["Szekszárd", "Tolna vármegye", 46.3474, 18.7062],
+    // Pest agglomeráció és fontosabb városok
+    ["Dunakeszi", "Pest vármegye", 47.6373, 19.1386],
+    ["Szigetszentmiklós", "Pest vármegye", 47.3454, 19.0484],
+    ["Gödöllő", "Pest vármegye", 47.5966, 19.3552],
+    ["Vác", "Pest vármegye", 47.7759, 19.1361],
+    ["Cegléd", "Pest vármegye", 47.1727, 19.7990],
+    ["Budaörs", "Pest vármegye", 47.4607, 18.9585],
+    ["Szentendre", "Pest vármegye", 47.6694, 19.0756],
+    ["Vecsés", "Pest vármegye", 47.4106, 19.2722],
+    ["Gyál", "Pest vármegye", 47.3818, 19.2153],
+    ["Monor", "Pest vármegye", 47.3478, 19.4468],
+    ["Dabas", "Pest vármegye", 47.1856, 19.3106],
+    ["Nagykőrös", "Pest vármegye", 47.0342, 19.7786],
+    ["Fót", "Pest vármegye", 47.6095, 19.1930],
+    ["Göd", "Pest vármegye", 47.6908, 19.1342],
+    ["Veresegyház", "Pest vármegye", 47.6552, 19.2869],
+    ["Biatorbágy", "Pest vármegye", 47.4706, 18.8206],
+    ["Törökbálint", "Pest vármegye", 47.4347, 18.9161],
+    ["Pilisvörösvár", "Pest vármegye", 47.6197, 18.9108],
+    ["Pomáz", "Pest vármegye", 47.6486, 19.0247],
+    ["Szigethalom", "Pest vármegye", 47.3197, 19.0128],
+    ["Halásztelek", "Pest vármegye", 47.3611, 18.9869],
+    ["Gyömrő", "Pest vármegye", 47.4256, 19.3944],
+    ["Pécel", "Pest vármegye", 47.4906, 19.3422],
+    ["Maglód", "Pest vármegye", 47.4453, 19.3547],
+    ["Üllő", "Pest vármegye", 47.3842, 19.3458],
+    ["Budakeszi", "Pest vármegye", 47.5106, 18.9286],
+    ["Ráckeve", "Pest vármegye", 47.1611, 18.9436],
+    ["Abony", "Pest vármegye", 47.1892, 20.0056],
+    ["Albertirsa", "Pest vármegye", 47.2439, 19.6169],
+    ["Aszód", "Pest vármegye", 47.6514, 19.4753],
+    // Balaton és környéke
+    ["Siófok", "Somogy vármegye", 46.9041, 18.0580],
+    ["Balatonfüred", "Veszprém vármegye", 46.9619, 17.8719],
+    ["Balatonalmádi", "Veszprém vármegye", 47.0289, 18.0178],
+    ["Keszthely", "Zala vármegye", 46.7655, 17.2479],
+    ["Hévíz", "Zala vármegye", 46.7897, 17.1869],
+    ["Tihany", "Veszprém vármegye", 46.9144, 17.8889],
+    ["Balatonboglár", "Somogy vármegye", 46.7747, 17.6442],
+    ["Balatonlelle", "Somogy vármegye", 46.7875, 17.6947],
+    ["Fonyód", "Somogy vármegye", 46.7486, 17.5600],
+    ["Zamárdi", "Somogy vármegye", 46.8850, 17.9478],
+    ["Balatonföldvár", "Somogy vármegye", 46.8511, 17.8825],
+    ["Balatonkenese", "Veszprém vármegye", 47.0336, 18.1061],
+    ["Balatonfűzfő", "Veszprém vármegye", 47.0642, 18.0378],
+    ["Badacsonytomaj", "Veszprém vármegye", 46.8033, 17.5150],
+    ["Tapolca", "Veszprém vármegye", 46.8819, 17.4414],
+    ["Marcali", "Somogy vármegye", 46.5836, 17.4119],
+    // További magyar városok
+    ["Baja", "Bács-Kiskun vármegye", 46.1811, 18.9550],
+    ["Kiskunfélegyháza", "Bács-Kiskun vármegye", 46.7121, 19.8446],
+    ["Kiskunhalas", "Bács-Kiskun vármegye", 46.4322, 19.4847],
+    ["Kalocsa", "Bács-Kiskun vármegye", 46.5269, 18.9858],
+    ["Kiskőrös", "Bács-Kiskun vármegye", 46.6203, 19.2856],
+    ["Kiskunmajsa", "Bács-Kiskun vármegye", 46.4922, 19.7369],
+    ["Esztergom", "Komárom-Esztergom vármegye", 47.7853, 18.7403],
+    ["Tata", "Komárom-Esztergom vármegye", 47.6529, 18.3184],
+    ["Komárom", "Komárom-Esztergom vármegye", 47.7432, 18.1191],
+    ["Oroszlány", "Komárom-Esztergom vármegye", 47.4867, 18.3125],
+    ["Dorog", "Komárom-Esztergom vármegye", 47.7178, 18.7322],
+    ["Mosonmagyaróvár", "Győr-Moson-Sopron vármegye", 47.8679, 17.2699],
+    ["Csorna", "Győr-Moson-Sopron vármegye", 47.6114, 17.2500],
+    ["Kapuvár", "Győr-Moson-Sopron vármegye", 47.5933, 17.0289],
+    ["Pápa", "Veszprém vármegye", 47.3300, 17.4674],
+    ["Ajka", "Veszprém vármegye", 47.1019, 17.5589],
+    ["Várpalota", "Veszprém vármegye", 47.1973, 18.1395],
+    ["Zirc", "Veszprém vármegye", 47.2636, 17.8736],
+    ["Mór", "Fejér vármegye", 47.3779, 18.2035],
+    ["Bicske", "Fejér vármegye", 47.4906, 18.6361],
+    ["Gárdony", "Fejér vármegye", 47.1981, 18.6094],
+    ["Velence", "Fejér vármegye", 47.2414, 18.6500],
+    ["Martonvásár", "Fejér vármegye", 47.3144, 18.7889],
+    ["Sárbogárd", "Fejér vármegye", 46.8878, 18.6203],
+    ["Paks", "Tolna vármegye", 46.6214, 18.8556],
+    ["Dombóvár", "Tolna vármegye", 46.3767, 18.1375],
+    ["Bonyhád", "Tolna vármegye", 46.2989, 18.5300],
+    ["Tolna", "Tolna vármegye", 46.4256, 18.7819],
+    ["Mohács", "Baranya vármegye", 45.9928, 18.6836],
+    ["Komló", "Baranya vármegye", 46.1928, 18.2614],
+    ["Szigetvár", "Baranya vármegye", 46.0486, 17.7989],
+    ["Siklós", "Baranya vármegye", 45.8550, 18.2975],
+    ["Harkány", "Baranya vármegye", 45.8506, 18.2392],
+    ["Nagyatád", "Somogy vármegye", 46.2292, 17.3597],
+    ["Barcs", "Somogy vármegye", 45.9600, 17.4594],
+    ["Sárvár", "Vas vármegye", 47.2540, 16.9353],
+    ["Kőszeg", "Vas vármegye", 47.3892, 16.5410],
+    ["Körmend", "Vas vármegye", 47.0111, 16.6056],
+    ["Celldömölk", "Vas vármegye", 47.2572, 17.1517],
+    ["Szentgotthárd", "Vas vármegye", 46.9525, 16.2736],
+    ["Lenti", "Zala vármegye", 46.6242, 16.5386],
+    ["Gyöngyös", "Heves vármegye", 47.7826, 19.9280],
+    ["Hatvan", "Heves vármegye", 47.6664, 19.6833],
+    ["Heves", "Heves vármegye", 47.5986, 20.2856],
+    ["Füzesabony", "Heves vármegye", 47.7522, 20.4106],
+    ["Balassagyarmat", "Nógrád vármegye", 48.0731, 19.2961],
+    ["Pásztó", "Nógrád vármegye", 47.9203, 19.6983],
+    ["Bátonyterenye", "Nógrád vármegye", 47.9886, 19.8303],
+    ["Ózd", "Borsod-Abaúj-Zemplén vármegye", 48.2192, 20.2869],
+    ["Kazincbarcika", "Borsod-Abaúj-Zemplén vármegye", 48.2500, 20.6250],
+    ["Tiszaújváros", "Borsod-Abaúj-Zemplén vármegye", 47.9333, 21.0500],
+    ["Sátoraljaújhely", "Borsod-Abaúj-Zemplén vármegye", 48.3950, 21.6589],
+    ["Sárospatak", "Borsod-Abaúj-Zemplén vármegye", 48.3208, 21.5664],
+    ["Mezőkövesd", "Borsod-Abaúj-Zemplén vármegye", 47.8108, 20.5681],
+    ["Tokaj", "Borsod-Abaúj-Zemplén vármegye", 48.1244, 21.4100],
+    ["Hajdúböszörmény", "Hajdú-Bihar vármegye", 47.6725, 21.5097],
+    ["Hajdúszoboszló", "Hajdú-Bihar vármegye", 47.4450, 21.3917],
+    ["Balmazújváros", "Hajdú-Bihar vármegye", 47.6147, 21.3450],
+    ["Hajdúnánás", "Hajdú-Bihar vármegye", 47.8453, 21.4281],
+    ["Berettyóújfalu", "Hajdú-Bihar vármegye", 47.2200, 21.5450],
+    ["Püspökladány", "Hajdú-Bihar vármegye", 47.3197, 21.1167],
+    ["Mátészalka", "Szabolcs-Szatmár-Bereg vármegye", 47.9553, 22.3236],
+    ["Kisvárda", "Szabolcs-Szatmár-Bereg vármegye", 48.2225, 22.0811],
+    ["Újfehértó", "Szabolcs-Szatmár-Bereg vármegye", 47.8000, 21.6833],
+    ["Nyírbátor", "Szabolcs-Szatmár-Bereg vármegye", 47.8361, 22.1306],
+    ["Tiszavasvári", "Szabolcs-Szatmár-Bereg vármegye", 47.9636, 21.3647],
+    ["Jászberény", "Jász-Nagykun-Szolnok vármegye", 47.5000, 19.9167],
+    ["Törökszentmiklós", "Jász-Nagykun-Szolnok vármegye", 47.1819, 20.4136],
+    ["Karcag", "Jász-Nagykun-Szolnok vármegye", 47.3167, 20.9333],
+    ["Mezőtúr", "Jász-Nagykun-Szolnok vármegye", 47.0022, 20.6194],
+    ["Tiszafüred", "Jász-Nagykun-Szolnok vármegye", 47.6169, 20.7536],
+    ["Kisújszállás", "Jász-Nagykun-Szolnok vármegye", 47.2167, 20.7667],
+    ["Gyula", "Békés vármegye", 46.6472, 21.2789],
+    ["Orosháza", "Békés vármegye", 46.5667, 20.6667],
+    ["Békés", "Békés vármegye", 46.7700, 21.1250],
+    ["Szarvas", "Békés vármegye", 46.8667, 20.5500],
+    ["Gyomaendrőd", "Békés vármegye", 46.9353, 20.8225],
+    ["Szentes", "Csongrád-Csanád vármegye", 46.6522, 20.2569],
+    ["Makó", "Csongrád-Csanád vármegye", 46.2167, 20.4833],
+    ["Csongrád", "Csongrád-Csanád vármegye", 46.7111, 20.1403],
+  ];
+
+  function normalize(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  const INDEX = PLACES.map(([name, county, lat, lon]) => ({
+    title: name,
+    subtitle: county,
+    display_name: `${name} (${county})`,
+    short_name: name,
+    lat,
+    lon,
+    _norm: normalize(name),
+    _local: true,
+  }));
+
+  function searchLocal(query, limit = 6) {
+    const q = normalize(query);
+    if (!q) return [];
+    const starts = [];
+    const contains = [];
+    for (const item of INDEX) {
+      if (item._norm.startsWith(q)) {
+        starts.push(item);
+      } else if (item._norm.includes(q)) {
+        contains.push(item);
+      }
+      if (starts.length >= limit) break;
+    }
+    return starts.concat(contains).slice(0, limit);
+  }
+
+  function nearestPlace(lat, lon) {
+    let best = null;
+    let bestD = Infinity;
+    for (const item of INDEX) {
+      const dLat = item.lat - lat;
+      const dLon = (item.lon - lon) * 0.68;
+      const d2 = dLat * dLat + dLon * dLon;
+      if (d2 < bestD) {
+        bestD = d2;
+        best = item;
+      }
+    }
+    if (!best) return "";
+    // Rough km
+    const km = Math.sqrt(bestD) * 111;
+    if (km < 8) return best.short_name;
+    if (km < 25) return `${best.short_name} környéke`;
+    return "";
+  }
+
+  return { searchLocal, nearestPlace, normalize };
+})();
+
+  </script>
+  <script>
+// Client-side Geo Engine for Melós Térkép HU
+// Works 100% in-browser (GitHub Pages & local) using OSRM + Photon + Nominatim
+
+window.ZoneGeo = (() => {
+  const EARTH_RADIUS_KM = 6371.0088;
+
+  const HUNGARY_BORDER = [
+    [47.69, 16.59],
+    [47.82, 16.82],
+    [47.99, 17.16],
+    [47.80, 17.68],
+    [47.75, 18.12],
+    [47.80, 18.74],
+    [48.07, 19.07],
+    [48.08, 19.30],
+    [48.20, 19.81],
+    [48.32, 20.30],
+    [48.49, 20.55],
+    [48.55, 20.90],
+    [48.58, 21.42],
+    [48.40, 21.66],
+    [48.41, 22.18],
+    [48.23, 22.46],
+    [48.10, 22.89],
+    [47.86, 22.71],
+    [47.56, 22.14],
+    [47.18, 21.76],
+    [46.84, 21.63],
+    [46.63, 21.30],
+    [46.30, 21.15],
+    [46.16, 20.73],
+    [46.12, 20.26],
+    [46.14, 19.98],
+    [46.08, 19.55],
+    [45.92, 18.92],
+    [45.74, 18.43],
+    [45.78, 18.12],
+    [45.95, 17.46],
+    [46.22, 17.00],
+    [46.42, 16.71],
+    [46.50, 16.51],
+    [46.78, 16.32],
+    [46.87, 16.11],
+    [46.97, 16.26],
+    [47.16, 16.46],
+    [47.39, 16.51],
+    [47.58, 16.65],
+  ];
+
+  const BALATON_POLYGON = [
+    [46.72, 17.25],
+    [46.79, 17.44],
+    [46.81, 17.56],
+    [46.87, 17.75],
+    [46.92, 17.88],
+    [46.96, 17.90],
+    [47.04, 18.08],
+    [47.00, 18.15],
+    [46.91, 18.05],
+    [46.86, 17.90],
+    [46.80, 17.76],
+    [46.74, 17.56],
+    [46.71, 17.37],
+  ];
+
+  const toRad = (d) => (d * Math.PI) / 180;
+  const toDeg = (r) => (r * 180) / Math.PI;
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  function destinationPoint(lat, lon, bearingDeg, distanceKm) {
+    const ang = distanceKm / EARTH_RADIUS_KM;
+    const b = toRad(bearingDeg);
+    const lat1 = toRad(lat);
+    const lon1 = toRad(lon);
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(ang) +
+        Math.cos(lat1) * Math.sin(ang) * Math.cos(b)
+    );
+    const lon2 =
+      lon1 +
+      Math.atan2(
+        Math.sin(b) * Math.sin(ang) * Math.cos(lat1),
+        Math.cos(ang) - Math.sin(lat1) * Math.sin(lat2)
+      );
+    return [toDeg(lat2), toDeg(lon2)];
+  }
+
+  function bearingDegrees(lat1, lon1, lat2, lon2) {
+    const p1 = toRad(lat1);
+    const p2 = toRad(lat2);
+    const dLon = toRad(lon2 - lon1);
+    const y = Math.sin(dLon) * Math.cos(p2);
+    const x =
+      Math.cos(p1) * Math.sin(p2) -
+      Math.sin(p1) * Math.cos(p2) * Math.cos(dLon);
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  function angularDiffDeg(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  function pointInPolygon(lat, lon, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const [yi, xi] = polygon[i];
+      const [yj, xj] = polygon[j];
+      if (
+        yi > lat !== yj > lat &&
+        lon < ((xj - xi) * (lat - yi)) / (yj - yi || 1e-12) + xi
+      ) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function toLocalKm(lat, lon, refLat, refLon) {
+    const cosLat = Math.cos(toRad(refLat));
+    return [(lon - refLon) * 111.32 * cosLat, (lat - refLat) * 110.574];
+  }
+
+  function raySegmentIntersectionT(dx, dy, x1, y1, x2, y2) {
+    const sx = x2 - x1;
+    const sy = y2 - y1;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-12) return null;
+    const t = (x1 * sy - y1 * sx) / denom;
+    const u = (x1 * dy - y1 * dx) / denom;
+    if (t >= 0 && u >= 0 && u <= 1) return t;
+    return null;
+  }
+
+  function rayPolygonFirstIntersectionKm(lat0, lon0, bearingDeg, polygon, maxKm) {
+    const rad = toRad(bearingDeg);
+    const dx = Math.sin(rad);
+    const dy = Math.cos(rad);
+    const localPts = polygon.map((p) => toLocalKm(p[0], p[1], lat0, lon0));
+    let best = null;
+    for (let i = 0; i < localPts.length; i++) {
+      const [x1, y1] = localPts[i];
+      const [x2, y2] = localPts[(i + 1) % localPts.length];
+      const t = raySegmentIntersectionT(dx, dy, x1, y1, x2, y2);
+      if (t !== null && t > 0.05 && t <= maxKm) {
+        if (best === null || t < best) best = t;
+      }
+    }
+    return best;
+  }
+
+  function polygonMetrics(vertices) {
+    const n = vertices.length;
+    if (n < 3) return { area_km2: 0, perimeter_km: 0 };
+    const refLat = vertices.reduce((s, v) => s + v.lat, 0) / n;
+    const refLon = vertices.reduce((s, v) => s + v.lon, 0) / n;
+    const pts = vertices.map((v) => toLocalKm(v.lat, v.lon, refLat, refLon));
+    let area2 = 0;
+    let perim = 0;
+    for (let i = 0; i < n; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[(i + 1) % n];
+      area2 += x1 * y2 - x2 * y1;
+      const v1 = vertices[i];
+      const v2 = vertices[(i + 1) % n];
+      perim += haversineKm(v1.lat, v1.lon, v2.lat, v2.lon);
+    }
+    return {
+      area_km2: Number((Math.abs(area2) * 0.5).toFixed(2)),
+      perimeter_km: Number(perim.toFixed(2)),
+    };
+  }
+
+  function simplifyToNVertices(contour, targetN) {
+    const n = Math.max(4, Math.min(6, Number(targetN) || 6));
+    if (contour.length <= n) {
+      return contour.map((p) => ({
+        lat: Number(p.lat.toFixed(6)),
+        lon: Number(p.lon.toFixed(6)),
+      }));
+    }
+    const refLat = contour.reduce((s, p) => s + p.lat, 0) / contour.length;
+    const refLon = contour.reduce((s, p) => s + p.lon, 0) / contour.length;
+    const ring = contour.map((p) => ({
+      lat: p.lat,
+      lon: p.lon,
+      xy: toLocalKm(p.lat, p.lon, refLat, refLon),
+    }));
+
+    const triArea = (a, b, c) =>
+      Math.abs(
+        (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1])) *
+          0.5
+      );
+
+    while (ring.length > n) {
+      const m = ring.length;
+      let minIdx = 0;
+      let minArea = Infinity;
+      for (let i = 0; i < m; i++) {
+        const a = ring[(i - 1 + m) % m].xy;
+        const b = ring[i].xy;
+        const c = ring[(i + 1) % m].xy;
+        const area = triArea(a, b, c);
+        if (area < minArea) {
+          minArea = area;
+          minIdx = i;
+        }
+      }
+      ring.splice(minIdx, 1);
+    }
+
+    return ring.map((p) => ({
+      lat: Number(p.lat.toFixed(6)),
+      lon: Number(p.lon.toFixed(6)),
+    }));
+  }
+
+  function computeRayMaxKm(lat0, lon0, bearingDeg, radiusKm, clipHungary) {
+    let maxKm = radiusKm;
+    if (clipHungary && pointInPolygon(lat0, lon0, HUNGARY_BORDER)) {
+      const hit = rayPolygonFirstIntersectionKm(
+        lat0,
+        lon0,
+        bearingDeg,
+        HUNGARY_BORDER,
+        radiusKm * 1.05
+      );
+      if (hit !== null) {
+        maxKm = Math.min(maxKm, Math.max(1.0, hit * 0.985));
+      }
+    }
+    return maxKm;
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 2800, externalSignal = null) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        clearTimeout(timer);
+        throw new DOMException("Aborted", "AbortError");
+      }
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    }
+  }
+
+  async function computeOsrmContour(lat0, lon0, radiusKm = 30, clipHungary = true, numRays = 12) {
+    // 12 rays x 2 radial steps + 1 source = 25 coords (4x faster than 97 coords!)
+    const fractions = [0.62, 0.92];
+    const bearings = Array.from({ length: numRays }, (_, i) => i * (360 / numRays));
+    const coords = [[lat0, lon0]];
+    const raySamples = [];
+    const rayMaxKms = [];
+
+    for (const b of bearings) {
+      const maxKm = computeRayMaxKm(lat0, lon0, b, radiusKm, clipHungary);
+      rayMaxKms.push(maxKm);
+      const samples = [];
+      for (const f of fractions) {
+        const dKm = Math.max(0.8, maxKm * f);
+        const pt = destinationPoint(lat0, lon0, b, dKm);
+        const idx = coords.length;
+        coords.push(pt);
+        samples.push([idx, dKm]);
+      }
+      raySamples.push(samples);
+    }
+
+    const coordStr = coords
+      .map(([lat, lon]) => `${lon.toFixed(5)},${lat.toFixed(5)}`)
+      .join(";");
+    const url = `https://router.project-osrm.org/table/v1/driving/${coordStr}?sources=0&annotations=distance`;
+
+    const data = await fetchJsonWithTimeout(url, 3800);
+
+    if (data.code !== "Ok" || !data.distances || !data.distances[0]) {
+      throw new Error(`OSRM hiba: ${data.code || "ismeretlen"}`);
+    }
+
+    const rowDist = data.distances[0];
+    const destinations = data.destinations || [];
+    const targetM = radiusKm * 1000;
+    const contour = [];
+
+    for (let rIdx = 0; rIdx < bearings.length; rIdx++) {
+      const b = bearings[rIdx];
+      const maxKm = rayMaxKms[rIdx];
+      const valid = [];
+
+      for (const [coordIdx, dKm] of raySamples[rIdx]) {
+        const roadM = rowDist[coordIdx];
+        if (roadM === null || roadM === undefined) continue;
+        if (coordIdx < destinations.length) {
+          const dInfo = destinations[coordIdx];
+          if ((dInfo.distance || 0) > 4500) continue;
+          if (dInfo.location && dInfo.location.length === 2) {
+            const [sLon, sLat] = dInfo.location;
+            if (haversineKm(lat0, lon0, sLat, sLon) > 1.5) {
+              const sBearing = bearingDegrees(lat0, lon0, sLat, sLon);
+              if (angularDiffDeg(b, sBearing) > 30) continue;
+            }
+          }
+        }
+        valid.push([dKm, Number(roadM)]);
+      }
+
+      let chosenKm;
+      if (!valid.length) {
+        chosenKm = Math.min(maxKm, Math.max(1.5, radiusKm * 0.25));
+      } else {
+        const under = valid.filter((p) => p[1] <= targetM);
+        const over = valid.filter((p) => p[1] > targetM);
+        if (under.length && over.length) {
+          const [dU, rU] = under[under.length - 1];
+          const overAfter = over.filter((p) => p[0] >= dU);
+          if (overAfter.length) {
+            const [dO, rO] = overAfter[0];
+            const t = Math.max(0, Math.min(1, (targetM - rU) / Math.max(1, rO - rU)));
+            chosenKm = dU + t * (dO - dU);
+          } else {
+            chosenKm = dU;
+          }
+        } else if (under.length && !over.length) {
+          const [dU, rU] = under[under.length - 1];
+          chosenKm = rU > 100 ? Math.min(maxKm, dU * (targetM / rU)) : Math.min(maxKm, dU);
+        } else {
+          const [dO, rO] = over[0];
+          chosenKm = Math.max(1.5, Math.min(dO, dO * (targetM / Math.max(1, rO))));
+        }
+      }
+
+      chosenKm = Math.max(1.0, Math.min(maxKm, chosenKm));
+      const [pLat, pLon] = destinationPoint(lat0, lon0, b, chosenKm);
+      contour.push({
+        lat: Number(pLat.toFixed(6)),
+        lon: Number(pLon.toFixed(6)),
+      });
+    }
+
+    return contour;
+  }
+
+  function computeFallbackContour(lat0, lon0, radiusKm = 30, clipHungary = true, numRays = 24) {
+    const bearings = Array.from({ length: numRays }, (_, i) => i * (360 / numRays));
+    const insideBalaton = pointInPolygon(lat0, lon0, BALATON_POLYGON);
+    return bearings.map((b) => {
+      const maxKm = computeRayMaxKm(lat0, lon0, b, radiusKm, clipHungary);
+      const tortuosity = 0.82 + 0.04 * Math.sin(toRad(b * 3 + lat0 * 10));
+      let dKm = Math.min(maxKm, radiusKm * tortuosity);
+      if (!insideBalaton) {
+        const hit = rayPolygonFirstIntersectionKm(lat0, lon0, b, BALATON_POLYGON, dKm);
+        if (hit !== null) dKm = Math.max(1.0, hit * 0.96);
+      }
+      const [pLat, pLon] = destinationPoint(lat0, lon0, b, dKm);
+      return {
+        lat: Number(pLat.toFixed(6)),
+        lon: Number(pLon.toFixed(6)),
+      };
+    });
+  }
+
+  function computeInstantZonePolygon({
+    lat,
+    lon,
+    radius_km = 30,
+    vertex_count = 6,
+    clip_hungary = true,
+  }) {
+    const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
+    const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+    const contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+    const vertices = simplifyToNVertices(contour, targetN);
+    const metrics = polygonMetrics(vertices);
+    return {
+      center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+      radius_km: radKm,
+      vertex_count: vertices.length,
+      clip_hungary,
+      source: "fallback",
+      warning: null,
+      raw_contour: contour,
+      vertices,
+      ...metrics,
+    };
+  }
+
+  async function computeZonePolygon({
+    lat,
+    lon,
+    radius_km = 30,
+    vertex_count = 6,
+    clip_hungary = true,
+    prefer_osrm = true,
+    raw_contour = null,
+    source = "osrm",
+  }) {
+    const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
+    const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+
+    if (raw_contour && raw_contour.length >= 4) {
+      const vertices = simplifyToNVertices(raw_contour, targetN);
+      const metrics = polygonMetrics(vertices);
+      return {
+        center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+        radius_km: radKm,
+        vertex_count: vertices.length,
+        clip_hungary,
+        source,
+        warning: null,
+        raw_contour,
+        vertices,
+        ...metrics,
+      };
+    }
+
+    let contour;
+    let usedSource = "osrm";
+    let warning = null;
+    if (prefer_osrm) {
+      try {
+        contour = await computeOsrmContour(lat, lon, radKm, clip_hungary, 12);
+      } catch (err) {
+        usedSource = "fallback";
+        warning = `OSRM közúti szerver lassú/nem elérhető (${err.message}), helyi földrajzi becslés használva.`;
+        contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+      }
+    } else {
+      usedSource = "fallback";
+      contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+    }
+
+    const vertices = simplifyToNVertices(contour, targetN);
+    const metrics = polygonMetrics(vertices);
+    return {
+      center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+      radius_km: radKm,
+      vertex_count: vertices.length,
+      clip_hungary,
+      source: usedSource,
+      warning,
+      raw_contour: contour,
+      vertices,
+      ...metrics,
+    };
+  }
+
+  // --- Fast Hungarian Geocoding & Autocomplete (Local + Open-Meteo + Nominatim + Photon) ---
+
+  const searchCache = new Map();
+
+  function formatPhotonFeature(f) {
+    const p = f.properties || {};
+    const [lon, lat] = f.geometry.coordinates;
+
+    const city = p.city || p.town || p.village || p.municipality || p.locality || "";
+    const street = p.street || "";
+    const house = p.housenumber || "";
+    const name = p.name || "";
+    const postcode = p.postcode || "";
+    const district = p.district || "";
+    const county = p.county || p.state || "";
+
+    let streetPart = "";
+    if (street && house) {
+      streetPart = `${street} ${house}.`;
+    } else if (street) {
+      streetPart = street;
+    } else if (name && name !== city) {
+      streetPart = house ? `${name} ${house}.` : name;
+    }
+
+    let title = "";
+    if (city && streetPart) {
+      title = `${city}, ${streetPart}`;
+    } else if (city) {
+      title = city;
+    } else if (streetPart) {
+      title = streetPart;
+    } else {
+      title = name || `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    }
+
+    const subParts = [];
+    if (postcode) subParts.push(postcode);
+    if (district && district !== city) subParts.push(district);
+    if (county && county !== city) subParts.push(county);
+    const subtitle = subParts.join(" • ");
+
+    return {
+      title,
+      subtitle,
+      display_name: subtitle ? `${title} (${subtitle})` : title,
+      short_name: title,
+      lat: Number(lat),
+      lon: Number(lon),
+    };
+  }
+
+  async function searchOpenMeteoHungary(query, signal = null) {
+    // Blazing fast Cloudflare-backed geocoder for all ~3,155 Hungarian settlements (~100-200ms)
+    const params = new URLSearchParams({
+      name: query,
+      count: "6",
+      language: "hu",
+      countryCode: "HU",
+    });
+    const url = `https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`;
+    const data = await fetchJsonWithTimeout(url, 2200, signal);
+    return (data.results || []).map((r) => {
+      const subParts = [r.admin1, r.admin2].filter(
+        (v) => v && v !== r.name
+      );
+      const subtitle = subParts.join(" • ");
+      return {
+        title: r.name,
+        subtitle,
+        display_name: subtitle ? `${r.name} (${subtitle})` : r.name,
+        short_name: r.name,
+        lat: Number(r.latitude),
+        lon: Number(r.longitude),
+      };
+    });
+  }
+
+  async function searchPhotonHungary(query, signal = null) {
+    const params = new URLSearchParams({
+      q: query,
+      bbox: "16.08,45.70,22.95,48.62",
+      limit: "8",
+    });
+    const url = `https://photon.komoot.io/api/?${params.toString()}`;
+    const data = await fetchJsonWithTimeout(url, 2500, signal);
+    const features = (data.features || []).filter((f) => {
+      const cc = (f.properties && f.properties.countrycode) || "";
+      if (cc) return cc.toUpperCase() === "HU";
+      const [lon, lat] = f.geometry.coordinates;
+      return lat >= 45.7 && lat <= 48.62 && lon >= 16.08 && lon <= 22.95;
+    });
+    return features.map(formatPhotonFeature);
+  }
+
+  async function searchNominatimHungary(query, signal = null) {
+    const params = new URLSearchParams({
+      q: query,
+      format: "jsonv2",
+      countrycodes: "hu",
+      addressdetails: "1",
+      "accept-language": "hu",
+      limit: "6",
+    });
+    const url = `https://nominatim.openstreetmap.org/search?${params.toString()}`;
+    const items = await fetchJsonWithTimeout(url, 2800, signal);
+    return items.map((it) => {
+      const a = it.address || {};
+      const city =
+        a.city || a.town || a.village || a.municipality || a.suburb || "";
+      const road = a.road || a.pedestrian || a.footway || "";
+      const house = a.house_number || "";
+      const streetPart = road ? (house ? `${road} ${house}.` : road) : "";
+      const title =
+        city && streetPart
+          ? `${city}, ${streetPart}`
+          : city || streetPart || it.display_name.split(",")[0];
+      const subParts = [a.postcode, a.suburb !== city ? a.suburb : "", a.county || a.state].filter(Boolean);
+      const subtitle = subParts.join(" • ");
+      return {
+        title,
+        subtitle,
+        display_name: subtitle ? `${title} (${subtitle})` : title,
+        short_name: title,
+        lat: Number(it.lat),
+        lon: Number(it.lon),
+      };
+    });
+  }
+
+  function dedupeResults(lists, limit = 8) {
+    const seen = new Set();
+    const out = [];
+    for (const list of lists) {
+      for (const item of list) {
+        const key = `${item.title.toLowerCase()}|${item.lat.toFixed(3)},${item.lon.toFixed(3)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(item);
+          if (out.length >= limit) return out;
+        }
+      }
+    }
+    return out;
+  }
+
+  async function autocompleteHungary(query, signal = null) {
+    const q = (query || "").trim();
+    if (q.length < 2) return [];
+
+    const cacheKey = q.toLowerCase();
+    if (searchCache.has(cacheKey)) {
+      return searchCache.get(cacheKey);
+    }
+
+    const hasStreetOrNumber = /[\s,\d]/.test(q);
+    let results = [];
+
+    if (!hasStreetOrNumber) {
+      // Single-word settlement query: race Open-Meteo (super fast!) and Nominatim
+      const [omRes, nomRes] = await Promise.allSettled([
+        searchOpenMeteoHungary(q, signal),
+        searchNominatimHungary(q, signal),
+      ]);
+      const om = omRes.status === "fulfilled" ? omRes.value : [];
+      const nom = nomRes.status === "fulfilled" ? nomRes.value : [];
+      results = dedupeResults([om, nom], 8);
+    } else {
+      // Multi-word or street + house number: race Nominatim + Photon with strict 2.5s timeout
+      const [nomRes, phoRes] = await Promise.allSettled([
+        searchNominatimHungary(q, signal),
+        searchPhotonHungary(q, signal),
+      ]);
+      const nom = nomRes.status === "fulfilled" ? nomRes.value : [];
+      const pho = phoRes.status === "fulfilled" ? phoRes.value : [];
+      results = dedupeResults([nom, pho], 8);
+    }
+
+    if (results.length > 0) {
+      if (searchCache.size > 100) searchCache.clear();
+      searchCache.set(cacheKey, results);
+    }
+    return results;
+  }
+
+  async function searchHungary(query) {
+    const local = window.HuPlaces ? window.HuPlaces.searchLocal(query, 4) : [];
+    const online = await autocompleteHungary(query).catch(() => []);
+    return dedupeResults([online, local], 8);
+  }
+
+  async function reverseGeocodeHungary(lat, lon) {
+    try {
+      const params = new URLSearchParams({
+        lat: lat.toFixed(6),
+        lon: lon.toFixed(6),
+        format: "jsonv2",
+        "accept-language": "hu",
+        zoom: "14",
+      });
+      const data = await fetchJsonWithTimeout(
+        `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+        2500
+      );
+      const a = data.address || {};
+      const city =
+        a.city || a.town || a.village || a.municipality || a.county || "";
+      const road = a.road || "";
+      if (city && road) return `${city}, ${road}`;
+      if (city) return city;
+    } catch (_) {
+      // ignore timeout
+    }
+    return "";
+  }
+
+  return {
+    HUNGARY_BORDER,
+    BALATON_POLYGON,
+    haversineKm,
+    polygonMetrics,
+    simplifyToNVertices,
+    computeInstantZonePolygon,
+    computeZonePolygon,
+    autocompleteHungary,
+    searchHungary,
+    reverseGeocodeHungary,
+  };
+})();
+
+  </script>
+  <script>
+// Clipboard & Client-side Export helpers (GeoJSON, CSV, KML)
+// Works on both GitHub Pages (static) and local server
+
+window.ZoneExport = {
+  async copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  },
+
+  formatCoord(lat, lon) {
+    return `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
+  },
+
+  formatAllCoords(zone) {
+    const lines = [
+      `# ${zone.name} (${zone.vertices.length} sarokpont, ~${zone.radius_km} km)`,
+      `Központ: ${this.formatCoord(zone.center.lat, zone.center.lon)}`,
+      ...zone.vertices.map(
+        (v, i) => `P${i + 1}: ${this.formatCoord(v.lat, v.lon)}`
+      ),
+    ];
+    return lines.join("\n");
+  },
+
+  _escapeXml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  },
+
+  _csvCell(val) {
+    const s = String(val ?? "");
+    if (/[",\n\r]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  },
+
+  _hexToKmlColor(hex, alpha = "66") {
+    const h = String(hex || "#2563eb").replace("#", "");
+    if (h.length !== 6) return `${alpha}eb6325`;
+    const rr = h.slice(0, 2);
+    const gg = h.slice(2, 4);
+    const bb = h.slice(4, 6);
+    return `${alpha}${bb}${gg}${rr}`;
+  },
+
+  toGeoJSON(zones) {
+    const features = zones.map((z) => {
+      const ring = z.vertices.map((v) => [v.lon, v.lat]);
+      if (ring.length) ring.push(ring[0]);
+      return {
+        type: "Feature",
+        properties: {
+          id: z.id,
+          name: z.name,
+          address: z.address || "",
+          radius_km: z.radius_km,
+          vertex_count: z.vertices.length,
+          area_km2: z.area_km2 || 0,
+          perimeter_km: z.perimeter_km || 0,
+          color: z.color || "#2563eb",
+          source: z.source || "osrm",
+        },
+        geometry: {
+          type: "Polygon",
+          coordinates: [ring],
+        },
+      };
+    });
+    return JSON.stringify({ type: "FeatureCollection", features }, null, 2);
+  },
+
+  toCSV(zones) {
+    const rows = [
+      [
+        "zona_nev",
+        "cim",
+        "kozpont_lat",
+        "kozpont_lon",
+        "sugar_km",
+        "terulet_km2",
+        "sarokpont_sorszam",
+        "lat",
+        "lon",
+      ].join(","),
+    ];
+    for (const z of zones) {
+      z.vertices.forEach((v, idx) => {
+        rows.push(
+          [
+            this._csvCell(z.name),
+            this._csvCell(z.address || ""),
+            Number(z.center.lat).toFixed(6),
+            Number(z.center.lon).toFixed(6),
+            z.radius_km,
+            z.area_km2 || 0,
+            idx + 1,
+            Number(v.lat).toFixed(6),
+            Number(v.lon).toFixed(6),
+          ].join(",")
+        );
+      });
+    }
+    return "\ufeff" + rows.join("\r\n");
+  },
+
+  toKML(zones) {
+    const placemarks = zones
+      .map((z) => {
+        const name = this._escapeXml(z.name);
+        const desc = this._escapeXml(
+          `${z.address || ""} | ~${z.radius_km} km | ${z.vertices.length} sarokpont | ${z.area_km2 || 0} km²`
+        );
+        const fillCol = this._hexToKmlColor(z.color, "55");
+        const lineCol = this._hexToKmlColor(z.color, "ff");
+        const ring = [...z.vertices];
+        if (ring.length) ring.push(ring[0]);
+        const coords = ring
+          .map((v) => `${Number(v.lon).toFixed(6)},${Number(v.lat).toFixed(6)},0`)
+          .join(" ");
+        return `  <Placemark>
+    <name>${name}</name>
+    <description>${desc}</description>
+    <Style>
+      <LineStyle><color>${lineCol}</color><width>3</width></LineStyle>
+      <PolyStyle><color>${fillCol}</color></PolyStyle>
+    </Style>
+    <Polygon>
+      <outerBoundaryIs>
+        <LinearRing>
+          <coordinates>${coords}</coordinates>
+        </LinearRing>
+      </outerBoundaryIs>
+    </Polygon>
+  </Placemark>`;
+      })
+      .join("\n");
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Magyarország 30 km-es zónák</name>
+${placemarks}
+</Document>
+</kml>
+`;
+  },
+
+  downloadZones(format, zones, filenamePrefix = "zonak") {
+    if (!zones || !zones.length) return;
+    let content = "";
+    let mime = "text/plain;charset=utf-8";
+    let ext = format;
+
+    if (format === "geojson") {
+      content = this.toGeoJSON(zones);
+      mime = "application/geo+json;charset=utf-8";
+    } else if (format === "csv") {
+      content = this.toCSV(zones);
+      mime = "text/csv;charset=utf-8";
+    } else if (format === "kml") {
+      content = this.toKML(zones);
+      mime = "application/vnd.google-earth.kml+xml;charset=utf-8";
+    } else {
+      return;
+    }
+
+    const safeName = filenamePrefix
+      .toLowerCase()
+      .replace(/[^a-z0-9áéíóöőúüű_-]+/gi, "-")
+      .replace(/^-+|-+$/g, "") || "zonak";
+
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${safeName}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+};
+
+  </script>
+  <script>
+(() => {
+  const PALETTE = [
+    "#2563eb", // kék
+    "#059669", // smaragd
+    "#d97706", // borostyán
+    "#dc2626", // piros
+    "#7c3aed", // lila
+    "#0891b2", // cián
+    "#db2777", // pink
+    "#4f46e5", // indigó
+  ];
+
+  const LOCAL_STORAGE_KEY = "melos_terkep_hu_zones_v1";
+
+  const state = {
+    useBackend: false,
+    zones: [],
+    activeZoneId: null,
+    defaultVertexCount: 6,
+    defaultRadiusKm: 30,
+    clipHungary: true,
+    showContour: true,
+    showLabels: true,
+    isComputing: false,
+    layersByZoneId: new Map(),
+    hungaryBorderLayer: null,
+    toastTimer: null,
+    // Autocomplete state
+    acTimer: null,
+    acAbort: null,
+    acItems: [],
+    acHighlight: -1,
+  };
+
+  // --- DOM refs ---
+  const el = {
+    storageBadge: document.getElementById("storageBadge"),
+    addressInput: document.getElementById("addressInput"),
+    searchBtn: document.getElementById("searchBtn"),
+    searchResults: document.getElementById("searchResults"),
+    vertexCountGroup: document.getElementById("vertexCountGroup"),
+    radiusSlider: document.getElementById("radiusSlider"),
+    radiusValue: document.getElementById("radiusValue"),
+    clipHungaryChk: document.getElementById("clipHungaryChk"),
+    showContourChk: document.getElementById("showContourChk"),
+    showLabelsChk: document.getElementById("showLabelsChk"),
+    activeZonePanel: document.getElementById("activeZonePanel"),
+    activeSourceBadge: document.getElementById("activeSourceBadge"),
+    zoneNameInput: document.getElementById("zoneNameInput"),
+    saveNameBtn: document.getElementById("saveNameBtn"),
+    colorSwatches: document.getElementById("colorSwatches"),
+    zoneStats: document.getElementById("zoneStats"),
+    coordsList: document.getElementById("coordsList"),
+    copyAllCoordsBtn: document.getElementById("copyAllCoordsBtn"),
+    recomputeBtn: document.getElementById("recomputeBtn"),
+    deleteActiveBtn: document.getElementById("deleteActiveBtn"),
+    zonesList: document.getElementById("zonesList"),
+    zonesCount: document.getElementById("zonesCount"),
+    mapStatusText: document.getElementById("mapStatusText"),
+    loadingSpinner: document.getElementById("loadingSpinner"),
+    basemapSwitcher: document.getElementById("basemapSwitcher"),
+    toast: document.getElementById("toast"),
+  };
+
+  // --- Map setup (Hungary-focused) ---
+  const map = L.map("map", {
+    center: [47.1625, 19.5033],
+    zoom: 8,
+    minZoom: 6,
+    maxZoom: 18,
+    maxBounds: [
+      [44.5, 14.5],
+      [49.8, 24.5],
+    ],
+  });
+
+  const baseLayers = {
+    osm: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap közreműködők",
+      maxZoom: 19,
+    }),
+    light: L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      {
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        maxZoom: 19,
+      }
+    ),
+    sat: L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18,
+      }
+    ),
+  };
+
+  let currentBaseLayer = baseLayers.osm.addTo(map);
+
+  // Draw Hungary border outline immediately (no network required)
+  state.hungaryBorderLayer = L.polygon(window.ZoneGeo.HUNGARY_BORDER, {
+    color: "#475569",
+    weight: 1.5,
+    dashArray: "6 6",
+    fill: false,
+    interactive: false,
+    opacity: 0.65,
+  }).addTo(map);
+
+  // --- Utilities ---
+  function showToast(msg, duration = 2600) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove("hidden");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => {
+      el.toast.classList.add("hidden");
+    }, duration);
+  }
+
+  function setLoading(loading, text = null) {
+    state.isComputing = loading;
+    el.loadingSpinner.classList.toggle("hidden", !loading);
+    if (text) {
+      el.mapStatusText.textContent = text;
+    } else if (!loading) {
+      el.mapStatusText.textContent =
+        "Kattints bárhová a térképen új ~" +
+        state.defaultRadiusKm +
+        " km-es zóna kijelöléséhez";
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function nextColor() {
+    return PALETTE[state.zones.length % PALETTE.length];
+  }
+
+  function getActiveZone() {
+    return state.zones.find((z) => z.id === state.activeZoneId) || null;
+  }
+
+  function generateId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "z-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  // --- Hybrid Storage (SQLite backend if available, else localStorage for GitHub Pages) ---
+  async function api(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function saveZonesToLocalStorage() {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.zones));
+    } catch (err) {
+      console.warn("localStorage mentési hiba:", err);
+    }
+  }
+
+  function loadZonesFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  const Store = {
+    async detectBackend() {
+      if (
+        location.protocol === "file:" ||
+        location.hostname.endsWith("github.io")
+      ) {
+        state.useBackend = false;
+        el.storageBadge.textContent = "Böngésző";
+        el.storageBadge.title = "Zónák helyben, a böngészőben mentve (GitHub Pages mód)";
+        return;
+      }
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 1200);
+        const res = await fetch("./api/health", { signal: controller.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          state.useBackend = true;
+          el.storageBadge.textContent = "SQLite";
+          el.storageBadge.title = "Zónák a helyi SQLite adatbázisban mentve";
+          return;
+        }
+      } catch (_) {
+        // fallback to localStorage
+      }
+      state.useBackend = false;
+      el.storageBadge.textContent = "Böngésző";
+    },
+
+    async list() {
+      if (state.useBackend) {
+        const data = await api("./api/zones");
+        return data.zones || [];
+      }
+      return loadZonesFromLocalStorage();
+    },
+
+    async create(zonePayload) {
+      const metrics = window.ZoneGeo.polygonMetrics(zonePayload.vertices);
+      const enriched = {
+        ...zonePayload,
+        id: zonePayload.id || generateId(),
+        vertex_count: zonePayload.vertices.length,
+        area_km2: metrics.area_km2,
+        perimeter_km: metrics.perimeter_km,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      if (state.useBackend) {
+        const res = await api("./api/zones", {
+          method: "POST",
+          body: JSON.stringify(enriched),
+        });
+        return res.zone;
+      }
+      return enriched;
+    },
+
+    async update(zoneId, patch) {
+      const existing = state.zones.find((z) => z.id === zoneId);
+      if (!existing) return null;
+      const merged = {
+        ...existing,
+        ...patch,
+        updated_at: new Date().toISOString(),
+      };
+      if (patch.vertices) {
+        const metrics = window.ZoneGeo.polygonMetrics(patch.vertices);
+        merged.area_km2 = metrics.area_km2;
+        merged.perimeter_km = metrics.perimeter_km;
+        merged.vertex_count = patch.vertices.length;
+      }
+      if (state.useBackend) {
+        const res = await api(`./api/zones/${zoneId}`, {
+          method: "PUT",
+          body: JSON.stringify(patch),
+        });
+        return res.zone;
+      }
+      return merged;
+    },
+
+    async remove(zoneId) {
+      if (state.useBackend) {
+        await api(`./api/zones/${zoneId}`, { method: "DELETE" });
+      }
+    },
+  };
+
+  // --- Map Rendering ---
+  function clearZoneLayers(zoneId) {
+    const bundle = state.layersByZoneId.get(zoneId);
+    if (!bundle) return;
+    if (bundle.polygon) map.removeLayer(bundle.polygon);
+    if (bundle.contour) map.removeLayer(bundle.contour);
+    if (bundle.centerMarker) map.removeLayer(bundle.centerMarker);
+    bundle.vertexMarkers.forEach((m) => map.removeLayer(m));
+    state.layersByZoneId.delete(zoneId);
+  }
+
+  function renderZoneOnMap(zone) {
+    clearZoneLayers(zone.id);
+
+    const isActive = zone.id === state.activeZoneId;
+    const latlngs = zone.vertices.map((v) => [v.lat, v.lon]);
+
+    let contourLayer = null;
+    if (state.showContour && zone.raw_contour && zone.raw_contour.length >= 4) {
+      contourLayer = L.polygon(
+        zone.raw_contour.map((p) => [p.lat, p.lon]),
+        {
+          color: zone.color,
+          weight: 1.5,
+          dashArray: "4 6",
+          fill: false,
+          opacity: isActive ? 0.65 : 0.25,
+          interactive: false,
+        }
+      ).addTo(map);
+    }
+
+    const polygon = L.polygon(latlngs, {
+      color: zone.color,
+      weight: isActive ? 3.5 : 2,
+      fillColor: zone.color,
+      fillOpacity: isActive ? 0.22 : 0.12,
+    }).addTo(map);
+
+    polygon.on("click", (e) => {
+      L.DomEvent.stopPropagation(e);
+      selectZone(zone.id, false);
+    });
+
+    const centerIcon = L.divIcon({
+      className: "",
+      html: `<div class="center-marker" style="border-color:${zone.color}"></div>`,
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+    });
+    const centerMarker = L.marker([zone.center.lat, zone.center.lon], {
+      icon: centerIcon,
+    }).addTo(map);
+    centerMarker.bindTooltip(
+      `<strong>${escapeHtml(zone.name)}</strong><br>${zone.center.lat.toFixed(5)}, ${zone.center.lon.toFixed(5)}`,
+      { direction: "top", offset: [0, -8] }
+    );
+    centerMarker.on("click", (e) => {
+      L.DomEvent.stopPropagation(e);
+      selectZone(zone.id, false);
+    });
+
+    const vertexMarkers = [];
+    if (isActive) {
+      zone.vertices.forEach((v, idx) => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="vertex-marker" style="background:${zone.color}">P${idx + 1}</div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+        });
+        const marker = L.marker([v.lat, v.lon], {
+          icon,
+          draggable: true,
+          zIndexOffset: 500,
+        }).addTo(map);
+
+        if (state.showLabels) {
+          marker.bindTooltip(
+            `P${idx + 1}: ${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}`,
+            {
+              permanent: true,
+              direction: "top",
+              offset: [0, -13],
+              className: "vertex-tooltip",
+            }
+          );
+        }
+
+        marker.on("drag", (ev) => {
+          const pos = ev.target.getLatLng();
+          zone.vertices[idx] = {
+            lat: Number(pos.lat.toFixed(6)),
+            lon: Number(pos.lng.toFixed(6)),
+          };
+          polygon.setLatLngs(zone.vertices.map((pt) => [pt.lat, pt.lon]));
+          if (marker.getTooltip()) {
+            marker.setTooltipContent(
+              `P${idx + 1}: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`
+            );
+          }
+          renderCoordsList(zone);
+        });
+
+        marker.on("dragend", async () => {
+          try {
+            const updated = await Store.update(zone.id, {
+              vertices: zone.vertices,
+            });
+            replaceZoneInState(updated);
+            if (!state.useBackend) saveZonesToLocalStorage();
+            renderActiveZonePanel();
+            renderZonesList();
+            showToast("Sarokpont elmentve");
+          } catch (err) {
+            showToast("Mentési hiba: " + err.message);
+          }
+        });
+
+        vertexMarkers.push(marker);
+      });
+    }
+
+    state.layersByZoneId.set(zone.id, {
+      polygon,
+      contour: contourLayer,
+      centerMarker,
+      vertexMarkers,
+    });
+  }
+
+  function renderAllZonesOnMap() {
+    for (const id of Array.from(state.layersByZoneId.keys())) {
+      clearZoneLayers(id);
+    }
+    state.zones.forEach((z) => renderZoneOnMap(z));
+  }
+
+  // --- Sidebar Rendering ---
+  function renderCoordsList(zone) {
+    el.coordsList.innerHTML = "";
+    zone.vertices.forEach((v, idx) => {
+      const dist = window.ZoneGeo.haversineKm(
+        zone.center.lat,
+        zone.center.lon,
+        v.lat,
+        v.lon
+      );
+      const coordText = window.ZoneExport.formatCoord(v.lat, v.lon);
+      const row = document.createElement("div");
+      row.className = "coord-row";
+      row.innerHTML = `
+        <div class="coord-left">
+          <span class="coord-idx" style="background:${zone.color}">P${idx + 1}</span>
+          <div>
+            <div class="coord-val">${coordText}</div>
+            <div class="coord-dist">Légvonalban: ${dist.toFixed(1)} km</div>
+          </div>
+        </div>
+        <button type="button" class="copy-mini" title="Koordináta másolása">Másol</button>
+      `;
+      row.querySelector(".copy-mini").addEventListener("click", async () => {
+        await window.ZoneExport.copyText(coordText);
+        showToast(`P${idx + 1} koordináta másolva!`);
+      });
+      el.coordsList.appendChild(row);
+    });
+  }
+
+  function renderColorSwatches(activeColor) {
+    el.colorSwatches.innerHTML = "";
+    PALETTE.forEach((hex) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swatch" + (hex === activeColor ? " active" : "");
+      btn.style.background = hex;
+      btn.title = hex;
+      btn.addEventListener("click", async () => {
+        const zone = getActiveZone();
+        if (!zone) return;
+        zone.color = hex;
+        renderColorSwatches(hex);
+        renderZoneOnMap(zone);
+        renderCoordsList(zone);
+        renderZonesList();
+        try {
+          const updated = await Store.update(zone.id, { color: hex });
+          replaceZoneInState(updated);
+          if (!state.useBackend) saveZonesToLocalStorage();
+        } catch (_) {
+          showToast("Szín mentése sikertelen");
+        }
+      });
+      el.colorSwatches.appendChild(btn);
+    });
+  }
+
+  function renderActiveZonePanel() {
+    const zone = getActiveZone();
+    if (!zone) {
+      el.activeZonePanel.classList.add("hidden");
+      return;
+    }
+    el.activeZonePanel.classList.remove("hidden");
+    el.zoneNameInput.value = zone.name;
+
+    const isFallback = zone.source !== "osrm";
+    el.activeSourceBadge.textContent = isFallback
+      ? "Helyi becslés"
+      : "OSRM közúti";
+    el.activeSourceBadge.classList.toggle("fallback", isFallback);
+
+    renderColorSwatches(zone.color);
+
+    const avgRadius =
+      zone.vertices.reduce(
+        (acc, v) =>
+          acc +
+          window.ZoneGeo.haversineKm(
+            zone.center.lat,
+            zone.center.lon,
+            v.lat,
+            v.lon
+          ),
+        0
+      ) / Math.max(1, zone.vertices.length);
+
+    el.zoneStats.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Terület</div>
+        <div class="stat-val">${Number(zone.area_km2).toFixed(0)} km²</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Kerület</div>
+        <div class="stat-val">${Number(zone.perimeter_km).toFixed(1)} km</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Átl. sugár</div>
+        <div class="stat-val">${avgRadius.toFixed(1)} km</div>
+      </div>
+    `;
+
+    document.querySelectorAll("[data-resimplify]").forEach((btn) => {
+      const n = Number(btn.getAttribute("data-resimplify"));
+      btn.classList.toggle("active", n === zone.vertices.length);
+    });
+
+    renderCoordsList(zone);
+  }
+
+  function renderZonesList() {
+    el.zonesCount.textContent = String(state.zones.length);
+    if (!state.zones.length) {
+      el.zonesList.innerHTML = `
+        <div class="empty-state">
+          Kattints a térképre Magyarországon belül, vagy keress egy címet fent!
+        </div>
+      `;
+      return;
+    }
+
+    el.zonesList.innerHTML = "";
+    state.zones.forEach((z) => {
+      const card = document.createElement("div");
+      card.className = "zone-card" + (z.id === state.activeZoneId ? " active" : "");
+      card.innerHTML = `
+        <div class="zone-card-top">
+          <div class="zone-card-title">
+            <span class="zone-dot" style="background:${z.color}"></span>
+            <span>${escapeHtml(z.name)}</span>
+          </div>
+          <div class="zone-card-actions">
+            <button type="button" class="rename-icon-btn" title="Zóna átnevezése">✏️</button>
+            <span class="value-pill">${z.vertices.length} szög</span>
+          </div>
+        </div>
+        <div class="zone-card-sub">
+          <span>~${z.radius_km} km • ${Number(z.area_km2).toFixed(0)} km²</span>
+          <span>${z.source === "osrm" ? "OSRM" : "Becslés"}</span>
+        </div>
+      `;
+
+      card.querySelector(".rename-icon-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectZone(z.id, false);
+        el.zoneNameInput.focus();
+        el.zoneNameInput.select();
+        el.activeZonePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      card.addEventListener("click", () => selectZone(z.id, true));
+      el.zonesList.appendChild(card);
+    });
+  }
+
+  function replaceZoneInState(updated) {
+    if (!updated) return;
+    const idx = state.zones.findIndex((z) => z.id === updated.id);
+    if (idx >= 0) {
+      state.zones[idx] = updated;
+    } else {
+      state.zones.unshift(updated);
+    }
+  }
+
+  function selectZone(zoneId, panTo = false) {
+    state.activeZoneId = zoneId;
+    renderAllZonesOnMap();
+    renderActiveZonePanel();
+    renderZonesList();
+
+    if (panTo) {
+      const bundle = state.layersByZoneId.get(zoneId);
+      if (bundle && bundle.polygon) {
+        map.fitBounds(bundle.polygon.getBounds(), { padding: [45, 45] });
+      }
+    }
+  }
+
+  // --- Core Actions ---
+  async function saveActiveZoneName(showFeedback = true) {
+    const zone = getActiveZone();
+    if (!zone) return;
+    const newName = el.zoneNameInput.value.trim() || "Névtelen zóna";
+    if (newName === zone.name && !showFeedback) return;
+    zone.name = newName;
+    el.zoneNameInput.value = newName;
+    renderZonesList();
+    renderZoneOnMap(zone);
+    try {
+      const updated = await Store.update(zone.id, { name: newName });
+      replaceZoneInState(updated);
+      if (!state.useBackend) saveZonesToLocalStorage();
+      if (showFeedback) showToast(`Zóna átnevezve: "${newName}"`);
+    } catch (err) {
+      showToast("Átnevezési hiba: " + err.message);
+    }
+  }
+
+  async function createZoneAt(lat, lon, knownName = "", knownAddress = "") {
+    const radiusKm = state.defaultRadiusKm;
+    const vertexCount = state.defaultVertexCount;
+    const clipHungary = state.clipHungary;
+
+    // 1) INSTANT (< 10ms): compute local Hungary+Balaton polygon and render immediately!
+    const instant = window.ZoneGeo.computeInstantZonePolygon({
+      lat,
+      lon,
+      radius_km: radiusKm,
+      vertex_count: vertexCount,
+      clip_hungary: clipHungary,
+    });
+
+    const instantName =
+      knownName ||
+      (window.HuPlaces ? window.HuPlaces.nearestPlace(lat, lon) : "") ||
+      `Zóna #${state.zones.length + 1}`;
+
+    let saved;
+    try {
+      saved = await Store.create({
+        name: instantName,
+        address: knownAddress || instantName,
+        center: instant.center,
+        radius_km: instant.radius_km,
+        vertex_count: instant.vertex_count,
+        color: nextColor(),
+        clip_hungary: instant.clip_hungary,
+        source: "fallback",
+        vertices: instant.vertices,
+        raw_contour: instant.raw_contour,
+      });
+    } catch (err) {
+      showToast("Hiba a zóna létrehozásakor: " + err.message, 3500);
+      return;
+    }
+
+    const zoneId = saved.id;
+    state.zones.unshift(saved);
+    if (!state.useBackend) saveZonesToLocalStorage();
+    selectZone(zoneId, true);
+
+    // 2) BACKGROUND REFINEMENT: fast 25-point OSRM (~0.4s) + reverse geocode (non-blocking)
+    setLoading(true, "Közúti finomítás (OSRM)...");
+
+    const osrmPromise = window.ZoneGeo.computeZonePolygon({
+      lat,
+      lon,
+      radius_km: radiusKm,
+      vertex_count: vertexCount,
+      clip_hungary: clipHungary,
+      prefer_osrm: true,
+    })
+      .then(async (computed) => {
+        const current = state.zones.find((z) => z.id === zoneId);
+        if (!current || computed.source !== "osrm") return;
+        const updated = await Store.update(zoneId, {
+          vertices: computed.vertices,
+          raw_contour: computed.raw_contour,
+          source: "osrm",
+        });
+        replaceZoneInState(updated);
+        if (!state.useBackend) saveZonesToLocalStorage();
+        renderZoneOnMap(updated);
+        if (state.activeZoneId === zoneId) renderActiveZonePanel();
+        renderZonesList();
+      })
+      .catch(() => {
+        // Keep instant local polygon silently
+      });
+
+    const revPromise = knownName
+      ? Promise.resolve()
+      : window.ZoneGeo.reverseGeocodeHungary(lat, lon)
+          .then(async (revName) => {
+            if (!revName) return;
+            const current = state.zones.find((z) => z.id === zoneId);
+            // Only overwrite if user hasn't manually renamed it yet
+            if (!current || current.name !== instantName) return;
+            const updated = await Store.update(zoneId, {
+              name: revName,
+              address: revName,
+            });
+            replaceZoneInState(updated);
+            if (!state.useBackend) saveZonesToLocalStorage();
+            renderZoneOnMap(updated);
+            if (state.activeZoneId === zoneId) renderActiveZonePanel();
+            renderZonesList();
+          })
+          .catch(() => {});
+
+    Promise.allSettled([osrmPromise, revPromise]).finally(() => {
+      setLoading(false);
+    });
+  }
+
+  async function resimplifyActiveZone(newVertexCount) {
+    const zone = getActiveZone();
+    if (!zone || state.isComputing) return;
+
+    setLoading(true, `Átalakítás ${newVertexCount}-szögre...`);
+    try {
+      const computed = await window.ZoneGeo.computeZonePolygon({
+        lat: zone.center.lat,
+        lon: zone.center.lon,
+        radius_km: zone.radius_km,
+        vertex_count: newVertexCount,
+        clip_hungary: zone.clip_hungary,
+        source: zone.source,
+        raw_contour:
+          zone.raw_contour && zone.raw_contour.length >= 4
+            ? zone.raw_contour
+            : null,
+      });
+
+      const updated = await Store.update(zone.id, {
+        vertices: computed.vertices,
+        vertex_count: computed.vertex_count,
+        raw_contour: computed.raw_contour,
+        source: computed.source,
+      });
+      replaceZoneInState(updated);
+      if (!state.useBackend) saveZonesToLocalStorage();
+      renderZoneOnMap(updated);
+      renderActiveZonePanel();
+      renderZonesList();
+      showToast(`Átállítva ${newVertexCount} sarokpontra`);
+    } catch (err) {
+      showToast("Hiba: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function recomputeActiveZone() {
+    const zone = getActiveZone();
+    if (!zone || state.isComputing) return;
+
+    setLoading(true, "Újraszámolás OSRM közúti hálózattal...");
+    try {
+      const computed = await window.ZoneGeo.computeZonePolygon({
+        lat: zone.center.lat,
+        lon: zone.center.lon,
+        radius_km: state.defaultRadiusKm,
+        vertex_count: zone.vertices.length,
+        clip_hungary: state.clipHungary,
+        prefer_osrm: true,
+      });
+
+      const updated = await Store.update(zone.id, {
+        radius_km: computed.radius_km,
+        clip_hungary: computed.clip_hungary,
+        source: computed.source,
+        vertices: computed.vertices,
+        raw_contour: computed.raw_contour,
+      });
+      replaceZoneInState(updated);
+      if (!state.useBackend) saveZonesToLocalStorage();
+      renderZoneOnMap(updated);
+      renderActiveZonePanel();
+      renderZonesList();
+      showToast("Zóna újraszámolva");
+    } catch (err) {
+      showToast("Újraszámolási hiba: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function deleteActiveZone() {
+    const zone = getActiveZone();
+    if (!zone) return;
+    try {
+      await Store.remove(zone.id);
+      clearZoneLayers(zone.id);
+      state.zones = state.zones.filter((z) => z.id !== zone.id);
+      if (!state.useBackend) saveZonesToLocalStorage();
+      state.activeZoneId = state.zones.length ? state.zones[0].id : null;
+      renderAllZonesOnMap();
+      renderActiveZonePanel();
+      renderZonesList();
+      showToast("Zóna törölve");
+    } catch (err) {
+      showToast("Törlési hiba: " + err.message);
+    }
+  }
+
+  // --- Live Autocomplete & Search (város - utca - házszám) ---
+  function hideAutocomplete() {
+    el.searchResults.classList.add("hidden");
+    state.acItems = [];
+    state.acHighlight = -1;
+  }
+
+  function pickSearchItem(item) {
+    hideAutocomplete();
+    el.addressInput.value = item.short_name || item.title;
+    map.setView([item.lat, item.lon], 11);
+    createZoneAt(item.lat, item.lon, item.short_name || item.title, item.display_name);
+  }
+
+  function renderAutocomplete(items, emptyMessage = null) {
+    state.acItems = items;
+    state.acHighlight = -1;
+    el.searchResults.innerHTML = "";
+
+    if (!items.length) {
+      if (emptyMessage) {
+        el.searchResults.innerHTML = `<li class="sr-empty">${escapeHtml(emptyMessage)}</li>`;
+        el.searchResults.classList.remove("hidden");
+      } else {
+        el.searchResults.classList.add("hidden");
+      }
+      return;
+    }
+
+    items.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.innerHTML = `
+        <div class="sr-title">${escapeHtml(item.title)}</div>
+        ${item.subtitle ? `<div class="sr-sub">${escapeHtml(item.subtitle)}</div>` : ""}
+      `;
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        pickSearchItem(item);
+      });
+      li.addEventListener("mouseenter", () => {
+        state.acHighlight = idx;
+        updateHighlight();
+      });
+      el.searchResults.appendChild(li);
+    });
+    el.searchResults.classList.remove("hidden");
+  }
+
+  function updateHighlight() {
+    const lis = el.searchResults.querySelectorAll("li");
+    lis.forEach((li, i) => {
+      li.classList.toggle("highlighted", i === state.acHighlight);
+    });
+  }
+
+  function triggerLiveAutocomplete() {
+    const q = el.addressInput.value.trim();
+    clearTimeout(state.acTimer);
+    if (state.acAbort) {
+      state.acAbort.abort();
+      state.acAbort = null;
+    }
+    if (q.length < 2) {
+      hideAutocomplete();
+      return;
+    }
+
+    // 1) INSTANT (0ms): show local Hungarian cities/districts/Balaton matches immediately
+    const localItems = window.HuPlaces ? window.HuPlaces.searchLocal(q, 5) : [];
+    if (localItems.length > 0) {
+      renderAutocomplete(localItems);
+    }
+
+    // 2) FAST ONLINE MERGE (~150-400ms): fetch villages, streets & house numbers
+    state.acTimer = setTimeout(async () => {
+      const controller = new AbortController();
+      state.acAbort = controller;
+      try {
+        const onlineItems = await window.ZoneGeo.autocompleteHungary(
+          q,
+          controller.signal
+        );
+        if (el.addressInput.value.trim() !== q) return;
+
+        // If query looks like street/house number, prioritize online results first;
+        // otherwise keep instant local matches on top and append extra villages/streets.
+        const hasStreetOrNumber = /[\s,\d]/.test(q);
+        const ordered = hasStreetOrNumber
+          ? [onlineItems, localItems]
+          : [localItems, onlineItems];
+
+        const seen = new Set();
+        const merged = [];
+        for (const list of ordered) {
+          for (const item of list) {
+            const key = `${item.title.toLowerCase()}|${item.lat.toFixed(2)},${item.lon.toFixed(2)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              merged.push(item);
+              if (merged.length >= 8) break;
+            }
+          }
+          if (merged.length >= 8) break;
+        }
+
+        if (merged.length > 0) {
+          renderAutocomplete(merged);
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.warn("Autocomplete hiba:", err);
+        }
+      }
+    }, 180);
+  }
+
+  async function runExplicitSearch() {
+    const q = el.addressInput.value.trim();
+    if (!q) {
+      hideAutocomplete();
+      return;
+    }
+    if (state.acHighlight >= 0 && state.acItems[state.acHighlight]) {
+      pickSearchItem(state.acItems[state.acHighlight]);
+      return;
+    }
+    el.searchBtn.disabled = true;
+    try {
+      const items = await window.ZoneGeo.searchHungary(q);
+      renderAutocomplete(items, "Nincs találat Magyarországon.");
+    } catch (err) {
+      showToast("Címkeresési hiba: " + err.message, 3500);
+    } finally {
+      el.searchBtn.disabled = false;
+    }
+  }
+
+  // --- Event Listeners ---
+  map.on("click", (e) => {
+    createZoneAt(e.latlng.lat, e.latlng.lng);
+  });
+
+  el.addressInput.addEventListener("input", triggerLiveAutocomplete);
+  el.searchBtn.addEventListener("click", runExplicitSearch);
+  el.addressInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" && state.acItems.length) {
+      e.preventDefault();
+      state.acHighlight = (state.acHighlight + 1) % state.acItems.length;
+      updateHighlight();
+    } else if (e.key === "ArrowUp" && state.acItems.length) {
+      e.preventDefault();
+      state.acHighlight =
+        (state.acHighlight - 1 + state.acItems.length) % state.acItems.length;
+      updateHighlight();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      runExplicitSearch();
+    } else if (e.key === "Escape") {
+      hideAutocomplete();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (
+      !el.searchResults.contains(e.target) &&
+      e.target !== el.addressInput &&
+      e.target !== el.searchBtn
+    ) {
+      hideAutocomplete();
+    }
+  });
+
+  el.vertexCountGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    state.defaultVertexCount = Number(btn.dataset.vertices);
+    el.vertexCountGroup.querySelectorAll(".seg-btn").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+    });
+  });
+
+  el.radiusSlider.addEventListener("input", () => {
+    state.defaultRadiusKm = Number(el.radiusSlider.value);
+    el.radiusValue.textContent = `${state.defaultRadiusKm} km`;
+    if (!state.isComputing) setLoading(false);
+  });
+
+  el.clipHungaryChk.addEventListener("change", () => {
+    state.clipHungary = el.clipHungaryChk.checked;
+  });
+
+  el.showContourChk.addEventListener("change", () => {
+    state.showContour = el.showContourChk.checked;
+    renderAllZonesOnMap();
+  });
+
+  el.showLabelsChk.addEventListener("change", () => {
+    state.showLabels = el.showLabelsChk.checked;
+    renderAllZonesOnMap();
+  });
+
+  // Rename controls
+  el.saveNameBtn.addEventListener("click", () => saveActiveZoneName(true));
+  el.zoneNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveActiveZoneName(true);
+      el.zoneNameInput.blur();
+    }
+  });
+  el.zoneNameInput.addEventListener("blur", () => saveActiveZoneName(false));
+
+  document.querySelectorAll("[data-resimplify]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      resimplifyActiveZone(Number(btn.dataset.resimplify));
+    });
+  });
+
+  el.recomputeBtn.addEventListener("click", recomputeActiveZone);
+  el.deleteActiveBtn.addEventListener("click", deleteActiveZone);
+
+  el.copyAllCoordsBtn.addEventListener("click", async () => {
+    const zone = getActiveZone();
+    if (!zone) return;
+    await window.ZoneExport.copyText(window.ZoneExport.formatAllCoords(zone));
+    showToast("Összes sarokpont koordinátája vágólapra másolva!");
+  });
+
+  document.querySelectorAll("[data-export-active]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const zone = getActiveZone();
+      if (!zone) return;
+      window.ZoneExport.downloadZones(
+        btn.dataset.exportActive,
+        [zone],
+        zone.name || "zona"
+      );
+    });
+  });
+
+  document.querySelectorAll("[data-export-all]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!state.zones.length) {
+        showToast("Nincs mentett zóna az exportáláshoz");
+        return;
+      }
+      window.ZoneExport.downloadZones(
+        btn.dataset.exportAll,
+        state.zones,
+        "osszes-zona"
+      );
+    });
+  });
+
+  el.basemapSwitcher.addEventListener("click", (e) => {
+    const btn = e.target.closest(".bm-btn");
+    if (!btn) return;
+    const key = btn.dataset.layer;
+    if (!baseLayers[key]) return;
+    map.removeLayer(currentBaseLayer);
+    currentBaseLayer = baseLayers[key].addTo(map);
+    el.basemapSwitcher.querySelectorAll(".bm-btn").forEach((b) => {
+      b.classList.toggle("active", b === btn);
+    });
+  });
+
+  // --- Initial Load ---
+  async function init() {
+    await Store.detectBackend();
+    try {
+      state.zones = await Store.list();
+      if (state.zones.length) {
+        state.activeZoneId = state.zones[0].id;
+      }
+      renderAllZonesOnMap();
+      renderActiveZonePanel();
+      renderZonesList();
+    } catch (err) {
+      showToast("Zónák betöltése sikertelen: " + err.message, 4000);
+    }
+  }
+
+  init();
+})();
+
+  </script>
 </body>
 </html>
