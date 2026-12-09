@@ -314,6 +314,16 @@ input[type="text"]:focus {
   align-items: end;
 }
 
+.segmented-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: var(--surface-muted);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
 .segmented {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -467,6 +477,11 @@ input[type="range"] {
 .badge.fallback {
   background: var(--warn-bg);
   color: var(--warn);
+}
+
+.badge.straight {
+  background: #eff6ff;
+  color: var(--primary);
 }
 
 .zone-meta-edit {
@@ -927,6 +942,12 @@ input[type="range"] {
 
       <!-- Zone Creation Controls -->
       <section class="panel controls-panel">
+        <span class="field-label">Mérési mód</span>
+        <div class="segmented-2" id="distanceModeGroup" role="group" aria-label="Mérési mód">
+          <button type="button" class="seg-btn active" data-mode="driving">🚗 Közúti (OSRM)</button>
+          <button type="button" class="seg-btn" data-mode="straight">📏 Légvonal</button>
+        </div>
+
         <div class="control-grid">
           <div>
             <span class="field-label">Sarokpontok száma</span>
@@ -938,7 +959,7 @@ input[type="range"] {
           </div>
           <div>
             <div class="label-row">
-              <span class="field-label">Közúti sugár</span>
+              <span class="field-label" id="radiusModeLabel">Közúti sugár</span>
               <span id="radiusValue" class="value-pill">30 km</span>
             </div>
             <input
@@ -1693,15 +1714,59 @@ window.ZoneGeo = (() => {
     });
   }
 
+  function computeStraightLineContour(
+    lat0,
+    lon0,
+    radiusKm = 30,
+    clipHungary = true,
+    numRays = 24
+  ) {
+    const bearings = Array.from({ length: numRays }, (_, i) => i * (360 / numRays));
+    const insideBalaton = pointInPolygon(lat0, lon0, BALATON_POLYGON);
+    return bearings.map((b) => {
+      let dKm = computeRayMaxKm(lat0, lon0, b, radiusKm, clipHungary);
+      if (!insideBalaton) {
+        const hit = rayPolygonFirstIntersectionKm(lat0, lon0, b, BALATON_POLYGON, dKm);
+        if (hit !== null) dKm = Math.max(1.0, hit * 0.98);
+      }
+      const [pLat, pLon] = destinationPoint(lat0, lon0, b, dKm);
+      return {
+        lat: Number(pLat.toFixed(6)),
+        lon: Number(pLon.toFixed(6)),
+      };
+    });
+  }
+
   function computeInstantZonePolygon({
     lat,
     lon,
     radius_km = 30,
     vertex_count = 6,
     clip_hungary = true,
+    mode = "driving",
   }) {
     const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
     const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+
+    if (mode === "straight") {
+      // For straight-line mode, cast rays aligned with targetN (or 24 for contour + simplify)
+      const contour = computeStraightLineContour(lat, lon, radKm, clip_hungary, 24);
+      // Sample evenly at targetN angles if unobstructed, else Visvalingam-Whyatt preserves border/lake cuts
+      const vertices = simplifyToNVertices(contour, targetN);
+      const metrics = polygonMetrics(vertices);
+      return {
+        center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+        radius_km: radKm,
+        vertex_count: vertices.length,
+        clip_hungary,
+        source: "straight",
+        warning: null,
+        raw_contour: contour,
+        vertices,
+        ...metrics,
+      };
+    }
+
     const contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
     const vertices = simplifyToNVertices(contour, targetN);
     const metrics = polygonMetrics(vertices);
@@ -1725,11 +1790,23 @@ window.ZoneGeo = (() => {
     vertex_count = 6,
     clip_hungary = true,
     prefer_osrm = true,
+    mode = "driving",
     raw_contour = null,
     source = "osrm",
   }) {
     const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
     const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+
+    if (mode === "straight") {
+      return computeInstantZonePolygon({
+        lat,
+        lon,
+        radius_km: radKm,
+        vertex_count: targetN,
+        clip_hungary,
+        mode: "straight",
+      });
+    }
 
     if (raw_contour && raw_contour.length >= 4) {
       const vertices = simplifyToNVertices(raw_contour, targetN);
@@ -1908,12 +1985,116 @@ window.ZoneGeo = (() => {
     });
   }
 
+  // --- Pinpoint House-Number Hungarian Geocoding (ArcGIS HUN + Open-Meteo + Nominatim) ---
+
+  const ARCGIS_BASE =
+    "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
+
+  async function suggestArcGisHungary(query, signal = null) {
+    // Fast (~120-250ms), CORS-enabled, rooftop house-number precision across all of Hungary!
+    const params = new URLSearchParams({
+      text: query,
+      countryCode: "HUN",
+      maxSuggestions: "8",
+      f: "json",
+    });
+    const url = `${ARCGIS_BASE}/suggest?${params.toString()}`;
+    const data = await fetchJsonWithTimeout(url, 2200, signal);
+    const list = (data.suggestions || []).filter((s) => !s.isCollection);
+    return list.map((s) => {
+      // ArcGIS formats Hungarian addresses like "Keszthelyi út 12, 8300 Tapolca, Veszprém, HUN"
+      const cleaned = String(s.text || "").replace(/,\s*(HUN|Hungary|Magyarország)\s*$/i, "").trim();
+      const parts = cleaned.split(",").map((p) => p.trim()).filter(Boolean);
+      let title = cleaned;
+      let subtitle = "";
+      if (parts.length >= 2) {
+        title = `${parts[1]}, ${parts[0]}`;
+        subtitle = parts.slice(2).join(" • ") || "Házszám/cím pontosítás";
+      }
+      return {
+        title,
+        subtitle,
+        display_name: cleaned,
+        short_name: parts.length >= 2 ? `${parts[1].replace(/^\d{4}\s+/, "")}, ${parts[0]}` : cleaned,
+        lat: null,
+        lon: null,
+        magicKey: s.magicKey,
+        arcgisText: s.text,
+        provider: "arcgis",
+      };
+    });
+  }
+
+  async function findArcGisHungary(query, magicKey = null, signal = null) {
+    const params = new URLSearchParams({
+      SingleLine: query,
+      countryCode: "HUN",
+      maxLocations: magicKey ? "1" : "8",
+      outFields: "Match_addr,Addr_type,StAddr,City,Postal,Region",
+      f: "json",
+    });
+    if (magicKey) params.set("magicKey", magicKey);
+    const url = `${ARCGIS_BASE}/findAddressCandidates?${params.toString()}`;
+    const data = await fetchJsonWithTimeout(url, 2600, signal);
+    const cands = data.candidates || [];
+    return cands
+      .filter((c) => c.location && c.location.y && c.location.x)
+      .map((c) => {
+        const a = c.attributes || {};
+        const city = a.City || "";
+        const st = a.StAddr || "";
+        const postal = a.Postal || "";
+        const region = a.Region || "";
+        const cleaned = String(c.address || a.Match_addr || "")
+          .replace(/,\s*(HUN|Hungary|Magyarország)\s*$/i, "")
+          .trim();
+        const title =
+          city && st ? `${city}, ${st}` : cleaned || city || st;
+        const subParts = [
+          postal,
+          region && region !== city ? region : "",
+          a.Addr_type === "PointAddress" ? "Pontos házszám" : "",
+        ].filter(Boolean);
+        return {
+          title,
+          subtitle: subParts.join(" • "),
+          display_name: cleaned || title,
+          short_name: title,
+          lat: Number(c.location.y),
+          lon: Number(c.location.x),
+          provider: "arcgis",
+        };
+      });
+  }
+
+  async function resolveAddressItem(item) {
+    if (item.lat !== null && item.lon !== null && !Number.isNaN(item.lat)) {
+      return item;
+    }
+    if (item.provider === "arcgis" && item.magicKey) {
+      const resolved = await findArcGisHungary(
+        item.arcgisText || item.display_name,
+        item.magicKey
+      );
+      if (resolved.length > 0) {
+        return resolved[0];
+      }
+    }
+    // Fallback: search by title via Nominatim
+    const fallback = await searchNominatimHungary(item.display_name || item.title);
+    if (fallback.length > 0) return fallback[0];
+    throw new Error("A kiválasztott cím koordinátája nem található.");
+  }
+
   function dedupeResults(lists, limit = 8) {
     const seen = new Set();
     const out = [];
     for (const list of lists) {
       for (const item of list) {
-        const key = `${item.title.toLowerCase()}|${item.lat.toFixed(3)},${item.lon.toFixed(3)}`;
+        const key =
+          item.lat !== null && item.lon !== null
+            ? `${item.title.toLowerCase()}|${item.lat.toFixed(3)},${item.lon.toFixed(3)}`
+            : `${item.title.toLowerCase()}|${item.subtitle.toLowerCase()}`;
         if (!seen.has(key)) {
           seen.add(key);
           out.push(item);
@@ -1936,37 +2117,53 @@ window.ZoneGeo = (() => {
     const hasStreetOrNumber = /[\s,\d]/.test(q);
     let results = [];
 
-    if (!hasStreetOrNumber) {
-      // Single-word settlement query: race Open-Meteo (super fast!) and Nominatim
-      const [omRes, nomRes] = await Promise.allSettled([
-        searchOpenMeteoHungary(q, signal),
+    if (hasStreetOrNumber) {
+      // Street & house-number query: ArcGIS (pinpoint house numbers!) + Nominatim fallback
+      const [arcRes, nomRes] = await Promise.allSettled([
+        suggestArcGisHungary(q, signal),
         searchNominatimHungary(q, signal),
       ]);
-      const om = omRes.status === "fulfilled" ? omRes.value : [];
+      const arc = arcRes.status === "fulfilled" ? arcRes.value : [];
       const nom = nomRes.status === "fulfilled" ? nomRes.value : [];
-      results = dedupeResults([om, nom], 8);
+      results = dedupeResults([arc, nom], 8);
     } else {
-      // Multi-word or street + house number: race Nominatim + Photon with strict 2.5s timeout
-      const [nomRes, phoRes] = await Promise.allSettled([
-        searchNominatimHungary(q, signal),
-        searchPhotonHungary(q, signal),
+      // Single-word settlement query: ArcGIS + Open-Meteo (fast settlements)
+      const [arcRes, omRes] = await Promise.allSettled([
+        suggestArcGisHungary(q, signal),
+        searchOpenMeteoHungary(q, signal),
       ]);
-      const nom = nomRes.status === "fulfilled" ? nomRes.value : [];
-      const pho = phoRes.status === "fulfilled" ? phoRes.value : [];
-      results = dedupeResults([nom, pho], 8);
+      const arc = arcRes.status === "fulfilled" ? arcRes.value : [];
+      const om = omRes.status === "fulfilled" ? omRes.value : [];
+      results = dedupeResults([om, arc], 8);
     }
 
     if (results.length > 0) {
-      if (searchCache.size > 100) searchCache.clear();
+      if (searchCache.size > 120) searchCache.clear();
       searchCache.set(cacheKey, results);
     }
     return results;
   }
 
   async function searchHungary(query) {
-    const local = window.HuPlaces ? window.HuPlaces.searchLocal(query, 4) : [];
-    const online = await autocompleteHungary(query).catch(() => []);
-    return dedupeResults([online, local], 8);
+    const q = (query || "").trim();
+    const hasStreetOrNumber = /[\s,\d]/.test(q);
+    if (hasStreetOrNumber) {
+      const [arcRes, nomRes] = await Promise.allSettled([
+        findArcGisHungary(q),
+        searchNominatimHungary(q),
+      ]);
+      const arc = arcRes.status === "fulfilled" ? arcRes.value : [];
+      const nom = nomRes.status === "fulfilled" ? nomRes.value : [];
+      return dedupeResults([arc, nom], 8);
+    }
+    const local = window.HuPlaces ? window.HuPlaces.searchLocal(q, 4) : [];
+    const [arcRes, omRes] = await Promise.allSettled([
+      findArcGisHungary(q),
+      searchOpenMeteoHungary(q),
+    ]);
+    const arc = arcRes.status === "fulfilled" ? arcRes.value : [];
+    const om = omRes.status === "fulfilled" ? omRes.value : [];
+    return dedupeResults([arc, om, local], 8);
   }
 
   async function reverseGeocodeHungary(lat, lon) {
@@ -2004,6 +2201,7 @@ window.ZoneGeo = (() => {
     computeZonePolygon,
     autocompleteHungary,
     searchHungary,
+    resolveAddressItem,
     reverseGeocodeHungary,
   };
 })();
@@ -2233,6 +2431,7 @@ ${placemarks}
     activeZoneId: null,
     defaultVertexCount: 6,
     defaultRadiusKm: 30,
+    distanceMode: "driving", // "driving" (Közúti) | "straight" (Légvonal)
     clipHungary: true,
     showContour: true,
     showLabels: true,
@@ -2254,6 +2453,8 @@ ${placemarks}
     addressInput: document.getElementById("addressInput"),
     searchBtn: document.getElementById("searchBtn"),
     searchResults: document.getElementById("searchResults"),
+    distanceModeGroup: document.getElementById("distanceModeGroup"),
+    radiusModeLabel: document.getElementById("radiusModeLabel"),
     vertexCountGroup: document.getElementById("vertexCountGroup"),
     radiusSlider: document.getElementById("radiusSlider"),
     radiusValue: document.getElementById("radiusValue"),
@@ -2893,11 +3094,15 @@ ${placemarks}
     el.activeZonePanel.classList.remove("hidden");
     el.zoneNameInput.value = zone.name;
 
-    const isFallback = zone.source !== "osrm";
-    el.activeSourceBadge.textContent = isFallback
+    const isStraight = zone.source === "straight";
+    const isFallback = zone.source === "fallback";
+    el.activeSourceBadge.textContent = isStraight
+      ? "Légvonal"
+      : isFallback
       ? "Helyi becslés"
       : "OSRM közúti";
     el.activeSourceBadge.classList.toggle("fallback", isFallback);
+    el.activeSourceBadge.classList.toggle("straight", isStraight);
 
     renderColorSwatches(zone.color);
 
@@ -2965,7 +3170,7 @@ ${placemarks}
         </div>
         <div class="zone-card-sub">
           <span>~${z.radius_km} km • ${Number(z.area_km2).toFixed(0)} km²</span>
-          <span>${z.source === "osrm" ? "OSRM" : "Becslés"}</span>
+          <span>${z.source === "straight" ? "Légvonal" : z.source === "osrm" ? "OSRM" : "Becslés"}</span>
         </div>
       `;
 
@@ -3030,6 +3235,7 @@ ${placemarks}
     const radiusKm = state.defaultRadiusKm;
     const vertexCount = state.defaultVertexCount;
     const clipHungary = state.clipHungary;
+    const mode = state.distanceMode;
 
     // 1) INSTANT (< 10ms): compute local Hungary+Balaton polygon and render immediately!
     const instant = window.ZoneGeo.computeInstantZonePolygon({
@@ -3038,6 +3244,7 @@ ${placemarks}
       radius_km: radiusKm,
       vertex_count: vertexCount,
       clip_hungary: clipHungary,
+      mode,
     });
 
     const instantName =
@@ -3055,7 +3262,7 @@ ${placemarks}
         vertex_count: instant.vertex_count,
         color: nextColor(),
         clip_hungary: instant.clip_hungary,
-        source: "fallback",
+        source: instant.source,
         vertices: instant.vertices,
         raw_contour: instant.raw_contour,
       });
@@ -3069,42 +3276,45 @@ ${placemarks}
     if (!state.useBackend) saveZonesToLocalStorage();
     selectZone(zoneId, true);
 
-    // 2) BACKGROUND REFINEMENT: fast 25-point OSRM (~0.4s) + reverse geocode (non-blocking)
-    setLoading(true, "Közúti finomítás (OSRM)...");
+    // 2) BACKGROUND REFINEMENT: OSRM (only in "driving" mode) + reverse geocode (non-blocking)
+    const needsOsrm = mode === "driving";
+    const needsRev = !knownName;
+    if (!needsOsrm && !needsRev) return;
 
-    const osrmPromise = window.ZoneGeo.computeZonePolygon({
-      lat,
-      lon,
-      radius_km: radiusKm,
-      vertex_count: vertexCount,
-      clip_hungary: clipHungary,
-      prefer_osrm: true,
-    })
-      .then(async (computed) => {
-        const current = state.zones.find((z) => z.id === zoneId);
-        if (!current || computed.source !== "osrm") return;
-        const updated = await Store.update(zoneId, {
-          vertices: computed.vertices,
-          raw_contour: computed.raw_contour,
-          source: "osrm",
-        });
-        replaceZoneInState(updated);
-        if (!state.useBackend) saveZonesToLocalStorage();
-        renderZoneOnMap(updated);
-        if (state.activeZoneId === zoneId) renderActiveZonePanel();
-        renderZonesList();
-      })
-      .catch(() => {
-        // Keep instant local polygon silently
-      });
+    if (needsOsrm) setLoading(true, "Közúti finomítás (OSRM)...");
 
-    const revPromise = knownName
-      ? Promise.resolve()
-      : window.ZoneGeo.reverseGeocodeHungary(lat, lon)
+    const osrmPromise = needsOsrm
+      ? window.ZoneGeo.computeZonePolygon({
+          lat,
+          lon,
+          radius_km: radiusKm,
+          vertex_count: vertexCount,
+          clip_hungary: clipHungary,
+          prefer_osrm: true,
+          mode: "driving",
+        })
+          .then(async (computed) => {
+            const current = state.zones.find((z) => z.id === zoneId);
+            if (!current || computed.source !== "osrm") return;
+            const updated = await Store.update(zoneId, {
+              vertices: computed.vertices,
+              raw_contour: computed.raw_contour,
+              source: "osrm",
+            });
+            replaceZoneInState(updated);
+            if (!state.useBackend) saveZonesToLocalStorage();
+            renderZoneOnMap(updated);
+            if (state.activeZoneId === zoneId) renderActiveZonePanel();
+            renderZonesList();
+          })
+          .catch(() => {})
+      : Promise.resolve();
+
+    const revPromise = needsRev
+      ? window.ZoneGeo.reverseGeocodeHungary(lat, lon)
           .then(async (revName) => {
             if (!revName) return;
             const current = state.zones.find((z) => z.id === zoneId);
-            // Only overwrite if user hasn't manually renamed it yet
             if (!current || current.name !== instantName) return;
             const updated = await Store.update(zoneId, {
               name: revName,
@@ -3116,10 +3326,11 @@ ${placemarks}
             if (state.activeZoneId === zoneId) renderActiveZonePanel();
             renderZonesList();
           })
-          .catch(() => {});
+          .catch(() => {})
+      : Promise.resolve();
 
     Promise.allSettled([osrmPromise, revPromise]).finally(() => {
-      setLoading(false);
+      if (needsOsrm) setLoading(false);
     });
   }
 
@@ -3165,7 +3376,13 @@ ${placemarks}
     const zone = getActiveZone();
     if (!zone || state.isComputing) return;
 
-    setLoading(true, "Újraszámolás OSRM közúti hálózattal...");
+    const isStraight = state.distanceMode === "straight";
+    setLoading(
+      true,
+      isStraight
+        ? "Újraszámolás légvonalban..."
+        : "Újraszámolás OSRM közúti hálózattal..."
+    );
     try {
       const computed = await window.ZoneGeo.computeZonePolygon({
         lat: zone.center.lat,
@@ -3173,7 +3390,8 @@ ${placemarks}
         radius_km: state.defaultRadiusKm,
         vertex_count: zone.vertices.length,
         clip_hungary: state.clipHungary,
-        prefer_osrm: true,
+        prefer_osrm: !isStraight,
+        mode: state.distanceMode,
       });
 
       const updated = await Store.update(zone.id, {
@@ -3188,7 +3406,11 @@ ${placemarks}
       renderZoneOnMap(updated);
       renderActiveZonePanel();
       renderZonesList();
-      showToast("Zóna újraszámolva");
+      showToast(
+        isStraight
+          ? "Zóna újraszámolva (Légvonal)"
+          : "Zóna újraszámolva (Közúti)"
+      );
     } catch (err) {
       showToast("Újraszámolási hiba: " + err.message);
     } finally {
@@ -3221,11 +3443,25 @@ ${placemarks}
     state.acHighlight = -1;
   }
 
-  function pickSearchItem(item) {
+  async function pickSearchItem(item) {
     hideAutocomplete();
     el.addressInput.value = item.short_name || item.title;
-    map.setView([item.lat, item.lon], 11);
-    createZoneAt(item.lat, item.lon, item.short_name || item.title, item.display_name);
+    try {
+      setLoading(true, "Pontos cím koordinátáinak lekérése...");
+      const resolved = await window.ZoneGeo.resolveAddressItem(item);
+      setLoading(false);
+      el.addressInput.value = resolved.short_name || resolved.title;
+      map.setView([resolved.lat, resolved.lon], 13);
+      createZoneAt(
+        resolved.lat,
+        resolved.lon,
+        resolved.short_name || resolved.title,
+        resolved.display_name
+      );
+    } catch (err) {
+      setLoading(false);
+      showToast("Cím feloldási hiba: " + err.message, 3500);
+    }
   }
 
   function renderAutocomplete(items, emptyMessage = null) {
@@ -3310,7 +3546,10 @@ ${placemarks}
         const merged = [];
         for (const list of ordered) {
           for (const item of list) {
-            const key = `${item.title.toLowerCase()}|${item.lat.toFixed(2)},${item.lon.toFixed(2)}`;
+            const key =
+              item.lat !== null && item.lon !== null
+                ? `${item.title.toLowerCase()}|${item.lat.toFixed(2)},${item.lon.toFixed(2)}`
+                : `${item.title.toLowerCase()}|${(item.subtitle || "").toLowerCase()}`;
             if (!seen.has(key)) {
               seen.add(key);
               merged.push(item);
@@ -3386,6 +3625,22 @@ ${placemarks}
       hideAutocomplete();
     }
   });
+
+  if (el.distanceModeGroup) {
+    el.distanceModeGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      state.distanceMode = btn.dataset.mode || "driving";
+      el.distanceModeGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      if (el.radiusModeLabel) {
+        el.radiusModeLabel.textContent =
+          state.distanceMode === "straight" ? "Légvonalbeli sugár" : "Közúti sugár";
+      }
+      if (!state.isComputing) setLoading(false);
+    });
+  }
 
   el.vertexCountGroup.addEventListener("click", (e) => {
     const btn = e.target.closest(".seg-btn");
