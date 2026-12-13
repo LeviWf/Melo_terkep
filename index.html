@@ -484,6 +484,11 @@ input[type="range"] {
   color: var(--primary);
 }
 
+.badge.time {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
 .zone-meta-edit {
   display: flex;
   flex-direction: column;
@@ -942,9 +947,10 @@ input[type="range"] {
 
       <!-- Zone Creation Controls -->
       <section class="panel controls-panel">
-        <span class="field-label">Mérési mód</span>
-        <div class="segmented-2" id="distanceModeGroup" role="group" aria-label="Mérési mód">
-          <button type="button" class="seg-btn active" data-mode="driving">🚗 Közúti (OSRM)</button>
+        <span class="field-label">Mérési mód (táv vagy menetidő)</span>
+        <div class="segmented" id="distanceModeGroup" role="group" aria-label="Mérési mód" style="margin-bottom: 10px;">
+          <button type="button" class="seg-btn active" data-mode="driving">🚗 Közúti</button>
+          <button type="button" class="seg-btn" data-mode="time">⏱️ Idő (perc)</button>
           <button type="button" class="seg-btn" data-mode="straight">📏 Légvonal</button>
         </div>
 
@@ -1695,6 +1701,110 @@ window.ZoneGeo = (() => {
     return contour;
   }
 
+  async function computeOsrmTimeContour(
+    lat0,
+    lon0,
+    minutes = 30,
+    clipHungary = true,
+    numRays = 12
+  ) {
+    // 12 rays x 2 radial steps + 1 source = 25 coords using OSRM driving duration (seconds)
+    // Max possible straight-line distance on Hungarian motorways (~115 km/h => ~1.92 km/min)
+    const maxPossibleKm = Math.max(8, minutes * 1.92);
+    const fractions = [0.46, 0.88];
+    const bearings = Array.from({ length: numRays }, (_, i) => i * (360 / numRays));
+    const coords = [[lat0, lon0]];
+    const raySamples = [];
+    const rayMaxKms = [];
+
+    for (const b of bearings) {
+      const maxKm = computeRayMaxKm(lat0, lon0, b, maxPossibleKm, clipHungary);
+      rayMaxKms.push(maxKm);
+      const samples = [];
+      for (const f of fractions) {
+        const dKm = Math.max(0.8, maxKm * f);
+        const pt = destinationPoint(lat0, lon0, b, dKm);
+        const idx = coords.length;
+        coords.push(pt);
+        samples.push([idx, dKm]);
+      }
+      raySamples.push(samples);
+    }
+
+    const coordStr = coords
+      .map(([lat, lon]) => `${lon.toFixed(5)},${lat.toFixed(5)}`)
+      .join(";");
+    const url = `https://router.project-osrm.org/table/v1/driving/${coordStr}?sources=0&annotations=duration`;
+
+    const data = await fetchJsonWithTimeout(url, 3800);
+
+    if (data.code !== "Ok" || !data.durations || !data.durations[0]) {
+      throw new Error(`OSRM idő hiba: ${data.code || "ismeretlen"}`);
+    }
+
+    const rowDur = data.durations[0];
+    const destinations = data.destinations || [];
+    const targetSec = minutes * 60;
+    const contour = [];
+
+    for (let rIdx = 0; rIdx < bearings.length; rIdx++) {
+      const b = bearings[rIdx];
+      const maxKm = rayMaxKms[rIdx];
+      const valid = [];
+
+      for (const [coordIdx, dKm] of raySamples[rIdx]) {
+        const durSec = rowDur[coordIdx];
+        if (durSec === null || durSec === undefined) continue;
+        if (coordIdx < destinations.length) {
+          const dInfo = destinations[coordIdx];
+          if ((dInfo.distance || 0) > 4500) continue;
+          if (dInfo.location && dInfo.location.length === 2) {
+            const [sLon, sLat] = dInfo.location;
+            if (haversineKm(lat0, lon0, sLat, sLon) > 1.5) {
+              const sBearing = bearingDegrees(lat0, lon0, sLat, sLon);
+              if (angularDiffDeg(b, sBearing) > 30) continue;
+            }
+          }
+        }
+        valid.push([dKm, Number(durSec)]);
+      }
+
+      let chosenKm;
+      if (!valid.length) {
+        chosenKm = Math.min(maxKm, Math.max(1.5, minutes * 0.35));
+      } else {
+        const under = valid.filter((p) => p[1] <= targetSec);
+        const over = valid.filter((p) => p[1] > targetSec);
+        if (under.length && over.length) {
+          const [dU, tU] = under[under.length - 1];
+          const overAfter = over.filter((p) => p[0] >= dU);
+          if (overAfter.length) {
+            const [dO, tO] = overAfter[0];
+            const frac = Math.max(0, Math.min(1, (targetSec - tU) / Math.max(1, tO - tU)));
+            chosenKm = dU + frac * (dO - dU);
+          } else {
+            chosenKm = dU;
+          }
+        } else if (under.length && !over.length) {
+          const [dU, tU] = under[under.length - 1];
+          chosenKm = tU > 30 ? Math.min(maxKm, dU * (targetSec / tU)) : Math.min(maxKm, dU);
+        } else {
+          const [dO, tO] = over[0];
+          chosenKm = Math.max(1.5, Math.min(dO, dO * (targetSec / Math.max(1, tO))));
+        }
+      }
+
+      chosenKm = Math.max(1.0, Math.min(maxKm, chosenKm));
+      const [pLat, pLon] = destinationPoint(lat0, lon0, b, chosenKm);
+      contour.push({
+        lat: Number(pLat.toFixed(6)),
+        lon: Number(pLon.toFixed(6)),
+      });
+    }
+
+    return contour;
+  }
+
   function computeFallbackContour(lat0, lon0, radiusKm = 30, clipHungary = true, numRays = 24) {
     const bearings = Array.from({ length: numRays }, (_, i) => i * (360 / numRays));
     const insideBalaton = pointInPolygon(lat0, lon0, BALATON_POLYGON);
@@ -1746,17 +1856,15 @@ window.ZoneGeo = (() => {
     mode = "driving",
   }) {
     const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
-    const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+    const radVal = Math.max(3, Math.min(180, Number(radius_km) || 30));
 
     if (mode === "straight") {
-      // For straight-line mode, cast rays aligned with targetN (or 24 for contour + simplify)
-      const contour = computeStraightLineContour(lat, lon, radKm, clip_hungary, 24);
-      // Sample evenly at targetN angles if unobstructed, else Visvalingam-Whyatt preserves border/lake cuts
+      const contour = computeStraightLineContour(lat, lon, radVal, clip_hungary, 24);
       const vertices = simplifyToNVertices(contour, targetN);
       const metrics = polygonMetrics(vertices);
       return {
         center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
-        radius_km: radKm,
+        radius_km: radVal,
         vertex_count: vertices.length,
         clip_hungary,
         source: "straight",
@@ -1767,12 +1875,31 @@ window.ZoneGeo = (() => {
       };
     }
 
-    const contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+    if (mode === "time") {
+      // Instant preview before OSRM duration arrives: ~60 km/h avg => ~1.0 km/min road => ~0.82 km/min straight-line
+      const approxRoadKm = Math.max(4, radVal * 1.05);
+      const contour = computeFallbackContour(lat, lon, approxRoadKm, clip_hungary, 24);
+      const vertices = simplifyToNVertices(contour, targetN);
+      const metrics = polygonMetrics(vertices);
+      return {
+        center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+        radius_km: radVal,
+        vertex_count: vertices.length,
+        clip_hungary,
+        source: "fallback_time",
+        warning: null,
+        raw_contour: contour,
+        vertices,
+        ...metrics,
+      };
+    }
+
+    const contour = computeFallbackContour(lat, lon, radVal, clip_hungary, 24);
     const vertices = simplifyToNVertices(contour, targetN);
     const metrics = polygonMetrics(vertices);
     return {
       center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
-      radius_km: radKm,
+      radius_km: radVal,
       vertex_count: vertices.length,
       clip_hungary,
       source: "fallback",
@@ -1795,13 +1922,13 @@ window.ZoneGeo = (() => {
     source = "osrm",
   }) {
     const targetN = Math.max(4, Math.min(6, Number(vertex_count) || 6));
-    const radKm = Math.max(3, Math.min(150, Number(radius_km) || 30));
+    const radVal = Math.max(3, Math.min(180, Number(radius_km) || 30));
 
     if (mode === "straight") {
       return computeInstantZonePolygon({
         lat,
         lon,
-        radius_km: radKm,
+        radius_km: radVal,
         vertex_count: targetN,
         clip_hungary,
         mode: "straight",
@@ -1813,7 +1940,7 @@ window.ZoneGeo = (() => {
       const metrics = polygonMetrics(vertices);
       return {
         center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
-        radius_km: radKm,
+        radius_km: radVal,
         vertex_count: vertices.length,
         clip_hungary,
         source,
@@ -1825,26 +1952,31 @@ window.ZoneGeo = (() => {
     }
 
     let contour;
-    let usedSource = "osrm";
+    let usedSource = mode === "time" ? "osrm_time" : "osrm";
     let warning = null;
     if (prefer_osrm) {
       try {
-        contour = await computeOsrmContour(lat, lon, radKm, clip_hungary, 12);
+        contour =
+          mode === "time"
+            ? await computeOsrmTimeContour(lat, lon, radVal, clip_hungary, 12)
+            : await computeOsrmContour(lat, lon, radVal, clip_hungary, 12);
       } catch (err) {
-        usedSource = "fallback";
-        warning = `OSRM közúti szerver lassú/nem elérhető (${err.message}), helyi földrajzi becslés használva.`;
-        contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+        usedSource = mode === "time" ? "fallback_time" : "fallback";
+        warning = `OSRM szerver lassú/nem elérhető (${err.message}), helyi becslés használva.`;
+        const fallbackKm = mode === "time" ? Math.max(4, radVal * 1.05) : radVal;
+        contour = computeFallbackContour(lat, lon, fallbackKm, clip_hungary, 24);
       }
     } else {
-      usedSource = "fallback";
-      contour = computeFallbackContour(lat, lon, radKm, clip_hungary, 24);
+      usedSource = mode === "time" ? "fallback_time" : "fallback";
+      const fallbackKm = mode === "time" ? Math.max(4, radVal * 1.05) : radVal;
+      contour = computeFallbackContour(lat, lon, fallbackKm, clip_hungary, 24);
     }
 
     const vertices = simplifyToNVertices(contour, targetN);
     const metrics = polygonMetrics(vertices);
     return {
       center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
-      radius_km: radKm,
+      radius_km: radVal,
       vertex_count: vertices.length,
       clip_hungary,
       source: usedSource,
@@ -2232,8 +2364,12 @@ window.ZoneExport = {
   },
 
   formatAllCoords(zone) {
+    const unit =
+      zone.source === "osrm_time" || zone.source === "fallback_time"
+        ? "perc"
+        : "km";
     const lines = [
-      `# ${zone.name} (${zone.vertices.length} sarokpont, ~${zone.radius_km} km)`,
+      `# ${zone.name} (${zone.vertices.length} sarokpont, ~${zone.radius_km} ${unit})`,
       `Központ: ${this.formatCoord(zone.center.lat, zone.center.lon)}`,
       ...zone.vertices.map(
         (v, i) => `P${i + 1}: ${this.formatCoord(v.lat, v.lon)}`
@@ -2534,16 +2670,19 @@ ${placemarks}
     }, duration);
   }
 
+  function isTimeSource(source) {
+    return source === "osrm_time" || source === "fallback_time";
+  }
+
   function setLoading(loading, text = null) {
     state.isComputing = loading;
     el.loadingSpinner.classList.toggle("hidden", !loading);
     if (text) {
       el.mapStatusText.textContent = text;
     } else if (!loading) {
-      el.mapStatusText.textContent =
-        "Kattints bárhová a térképen új ~" +
-        state.defaultRadiusKm +
-        " km-es zóna kijelöléséhez";
+      const unitLabel =
+        state.distanceMode === "time" ? "perces" : "km-es";
+      el.mapStatusText.textContent = `Kattints bárhová a térképen új ~${state.defaultRadiusKm} ${unitLabel} zóna kijelöléséhez`;
     }
   }
 
@@ -2600,7 +2739,14 @@ ${placemarks}
       c: [Number(z.center.lat.toFixed(5)), Number(z.center.lon.toFixed(5))],
       r: z.radius_km,
       k: z.color,
-      s: z.source === "osrm" ? "o" : "f",
+      s:
+        z.source === "osrm_time"
+          ? "t"
+          : z.source === "straight"
+          ? "s"
+          : z.source === "osrm"
+          ? "o"
+          : "f",
       v: z.vertices.map((p) => [
         Number(p.lat.toFixed(5)),
         Number(p.lon.toFixed(5)),
@@ -2629,7 +2775,14 @@ ${placemarks}
             vertex_count: vertices.length,
             color: String(item.k || "#2563eb"),
             clip_hungary: true,
-            source: item.s === "o" ? "osrm" : "fallback",
+            source:
+              item.s === "t"
+                ? "osrm_time"
+                : item.s === "s"
+                ? "straight"
+                : item.s === "o"
+                ? "osrm"
+                : "fallback",
             vertices,
             raw_contour: [],
             area_km2: metrics.area_km2,
@@ -3095,14 +3248,21 @@ ${placemarks}
     el.zoneNameInput.value = zone.name;
 
     const isStraight = zone.source === "straight";
-    const isFallback = zone.source === "fallback";
-    el.activeSourceBadge.textContent = isStraight
+    const isOsrmTime = zone.source === "osrm_time";
+    const isFallbackTime = zone.source === "fallback_time";
+    const isFallback = zone.source === "fallback" || isFallbackTime;
+    el.activeSourceBadge.textContent = isOsrmTime
+      ? "⏱️ OSRM idő"
+      : isFallbackTime
+      ? "Idő becslés"
+      : isStraight
       ? "Légvonal"
       : isFallback
       ? "Helyi becslés"
       : "OSRM közúti";
     el.activeSourceBadge.classList.toggle("fallback", isFallback);
     el.activeSourceBadge.classList.toggle("straight", isStraight);
+    el.activeSourceBadge.classList.toggle("time", isOsrmTime);
 
     renderColorSwatches(zone.color);
 
@@ -3169,8 +3329,8 @@ ${placemarks}
           </div>
         </div>
         <div class="zone-card-sub">
-          <span>~${z.radius_km} km • ${Number(z.area_km2).toFixed(0)} km²</span>
-          <span>${z.source === "straight" ? "Légvonal" : z.source === "osrm" ? "OSRM" : "Becslés"}</span>
+          <span>~${z.radius_km} ${isTimeSource(z.source) ? "perc" : "km"} • ${Number(z.area_km2).toFixed(0)} km²</span>
+          <span>${z.source === "osrm_time" ? "OSRM idő" : z.source === "fallback_time" ? "Idő becslés" : z.source === "straight" ? "Légvonal" : z.source === "osrm" ? "OSRM" : "Becslés"}</span>
         </div>
       `;
 
@@ -3276,12 +3436,19 @@ ${placemarks}
     if (!state.useBackend) saveZonesToLocalStorage();
     selectZone(zoneId, true);
 
-    // 2) BACKGROUND REFINEMENT: OSRM (only in "driving" mode) + reverse geocode (non-blocking)
-    const needsOsrm = mode === "driving";
+    // 2) BACKGROUND REFINEMENT: OSRM (for "driving" and "time" modes) + reverse geocode (non-blocking)
+    const needsOsrm = mode === "driving" || mode === "time";
     const needsRev = !knownName;
     if (!needsOsrm && !needsRev) return;
 
-    if (needsOsrm) setLoading(true, "Közúti finomítás (OSRM)...");
+    if (needsOsrm) {
+      setLoading(
+        true,
+        mode === "time"
+          ? `Menetidő finomítás (~${radiusKm} perc, OSRM)...`
+          : `Közúti finomítás (~${radiusKm} km, OSRM)...`
+      );
+    }
 
     const osrmPromise = needsOsrm
       ? window.ZoneGeo.computeZonePolygon({
@@ -3291,15 +3458,16 @@ ${placemarks}
           vertex_count: vertexCount,
           clip_hungary: clipHungary,
           prefer_osrm: true,
-          mode: "driving",
+          mode,
         })
           .then(async (computed) => {
             const current = state.zones.find((z) => z.id === zoneId);
-            if (!current || computed.source !== "osrm") return;
+            const expectedSrc = mode === "time" ? "osrm_time" : "osrm";
+            if (!current || computed.source !== expectedSrc) return;
             const updated = await Store.update(zoneId, {
               vertices: computed.vertices,
               raw_contour: computed.raw_contour,
-              source: "osrm",
+              source: computed.source,
             });
             replaceZoneInState(updated);
             if (!state.useBackend) saveZonesToLocalStorage();
@@ -3376,12 +3544,16 @@ ${placemarks}
     const zone = getActiveZone();
     if (!zone || state.isComputing) return;
 
-    const isStraight = state.distanceMode === "straight";
+    const mode = state.distanceMode;
+    const isStraight = mode === "straight";
+    const isTime = mode === "time";
     setLoading(
       true,
       isStraight
         ? "Újraszámolás légvonalban..."
-        : "Újraszámolás OSRM közúti hálózattal..."
+        : isTime
+        ? `Újraszámolás menetidőre (~${state.defaultRadiusKm} perc, OSRM)...`
+        : `Újraszámolás közúti távra (~${state.defaultRadiusKm} km, OSRM)...`
     );
     try {
       const computed = await window.ZoneGeo.computeZonePolygon({
@@ -3391,7 +3563,7 @@ ${placemarks}
         vertex_count: zone.vertices.length,
         clip_hungary: state.clipHungary,
         prefer_osrm: !isStraight,
-        mode: state.distanceMode,
+        mode,
       });
 
       const updated = await Store.update(zone.id, {
@@ -3409,7 +3581,9 @@ ${placemarks}
       showToast(
         isStraight
           ? "Zóna újraszámolva (Légvonal)"
-          : "Zóna újraszámolva (Közúti)"
+          : isTime
+          ? `Zóna újraszámolva (${state.defaultRadiusKm} perc)`
+          : `Zóna újraszámolva (${state.defaultRadiusKm} km közúti)`
       );
     } catch (err) {
       showToast("Újraszámolási hiba: " + err.message);
@@ -3626,6 +3800,21 @@ ${placemarks}
     }
   });
 
+  function updateSliderDisplay() {
+    const isTime = state.distanceMode === "time";
+    el.radiusValue.textContent = isTime
+      ? `${state.defaultRadiusKm} perc`
+      : `${state.defaultRadiusKm} km`;
+    if (el.radiusModeLabel) {
+      el.radiusModeLabel.textContent =
+        state.distanceMode === "time"
+          ? "Menetidő"
+          : state.distanceMode === "straight"
+          ? "Légvonalbeli sugár"
+          : "Közúti sugár";
+    }
+  }
+
   if (el.distanceModeGroup) {
     el.distanceModeGroup.addEventListener("click", (e) => {
       const btn = e.target.closest(".seg-btn");
@@ -3634,10 +3823,18 @@ ${placemarks}
       el.distanceModeGroup.querySelectorAll(".seg-btn").forEach((b) => {
         b.classList.toggle("active", b === btn);
       });
-      if (el.radiusModeLabel) {
-        el.radiusModeLabel.textContent =
-          state.distanceMode === "straight" ? "Légvonalbeli sugár" : "Közúti sugár";
+      if (state.distanceMode === "time") {
+        el.radiusSlider.min = "5";
+        el.radiusSlider.max = "90";
+      } else {
+        el.radiusSlider.min = "5";
+        el.radiusSlider.max = "80";
+        if (state.defaultRadiusKm > 80) {
+          state.defaultRadiusKm = 80;
+          el.radiusSlider.value = "80";
+        }
       }
+      updateSliderDisplay();
       if (!state.isComputing) setLoading(false);
     });
   }
@@ -3653,7 +3850,7 @@ ${placemarks}
 
   el.radiusSlider.addEventListener("input", () => {
     state.defaultRadiusKm = Number(el.radiusSlider.value);
-    el.radiusValue.textContent = `${state.defaultRadiusKm} km`;
+    updateSliderDisplay();
     if (!state.isComputing) setLoading(false);
   });
 
