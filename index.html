@@ -109,6 +109,55 @@ body {
   margin-top: 2px;
 }
 
+/* Main Category Tabs (Autómentők / Vízvezetékszerelők) */
+.category-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
+}
+
+.cat-tab {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cat-tab:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+}
+
+.cat-tab.active {
+  background: var(--primary);
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+}
+
+.circle-radius-edit {
+  margin-bottom: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+
+.badge.circle {
+  background: #ecfeff;
+  color: #0e7490;
+}
+
 .panel {
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
@@ -921,7 +970,7 @@ input[type="range"] {
           <div class="brand-icon" aria-hidden="true">⬡</div>
           <div>
             <h1>Melós Térkép HU</h1>
-            <p class="subtitle">~30 km közúti zónák • 4–6 sarokpont</p>
+            <p class="subtitle">Magyarországi zónatervező</p>
           </div>
         </div>
         <div class="header-actions">
@@ -929,6 +978,12 @@ input[type="range"] {
           <span id="storageBadge" class="storage-pill" title="Adattárolás módja">Böngésző</span>
         </div>
       </header>
+
+      <!-- Category Tabs -->
+      <nav class="category-tabs" id="categoryTabs" role="tablist" aria-label="Kategóriák">
+        <button type="button" class="cat-tab active" data-tab="towing" role="tab" aria-selected="true">🚛 Autómentők</button>
+        <button type="button" class="cat-tab" data-tab="plumber" role="tab" aria-selected="false">🔧 Vízvezetékszerelők</button>
+      </nav>
 
       <!-- Search Box with Live Autocomplete -->
       <section class="panel search-panel">
@@ -945,8 +1000,8 @@ input[type="range"] {
         <ul id="searchResults" class="search-results hidden" role="listbox"></ul>
       </section>
 
-      <!-- Zone Creation Controls -->
-      <section class="panel controls-panel">
+      <!-- Autómentők Controls -->
+      <section class="panel controls-panel" id="towingControls">
         <span class="field-label">Mérési mód (táv vagy menetidő)</span>
         <div class="segmented" id="distanceModeGroup" role="group" aria-label="Mérési mód" style="margin-bottom: 10px;">
           <button type="button" class="seg-btn active" data-mode="driving">🚗 Közúti</button>
@@ -995,6 +1050,25 @@ input[type="range"] {
         </div>
       </section>
 
+      <!-- Vízvezetékszerelők Controls (Légvonal kör) -->
+      <section class="panel controls-panel hidden" id="plumberControls">
+        <div class="label-row">
+          <span class="field-label">Kör sugara (légvonalban)</span>
+          <span id="plumberRadiusValue" class="value-pill">30 km</span>
+        </div>
+        <input
+          id="plumberRadiusSlider"
+          type="range"
+          min="1"
+          max="100"
+          step="1"
+          value="30"
+        />
+        <p class="hint-text" style="margin-top: 6px; margin-bottom: 0;">
+          Írj be egy címet fent vagy kattints a térképre egy kör kijelöléséhez.
+        </p>
+      </section>
+
       <!-- Active Zone Editor & Coordinates -->
       <section class="panel active-zone-panel hidden" id="activeZonePanel">
         <div class="panel-title-row">
@@ -1013,13 +1087,26 @@ input[type="range"] {
 
         <div class="zone-stats" id="zoneStats"></div>
 
-        <div class="zone-actions-row">
+        <!-- Vízvezetékszerelők active circle radius editor -->
+        <div class="circle-radius-edit hidden" id="circleRadiusEdit">
+          <div class="label-row">
+            <span class="field-label">Kör sugarának módosítása</span>
+            <span id="activeCircleValue" class="value-pill">30 km</span>
+          </div>
+          <input id="activeCircleSlider" type="range" min="1" max="100" step="1" value="30" />
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <span class="hint-text" style="margin:0;">A középpont a térképen áthúzható.</span>
+            <button id="deleteCircleBtn" type="button" class="btn btn-danger btn-sm">Törlés</button>
+          </div>
+        </div>
+
+        <div class="zone-actions-row" id="towingZoneActions">
           <div class="mini-seg" title="Sarokpontok számának váltása">
             <button type="button" class="mini-btn" data-resimplify="4">4</button>
             <button type="button" class="mini-btn" data-resimplify="5">5</button>
             <button type="button" class="mini-btn" data-resimplify="6">6</button>
           </div>
-          <button id="recomputeBtn" class="btn btn-secondary btn-sm" title="Újraszámolás OSRM közúti adatokkal">
+          <button id="recomputeBtn" class="btn btn-secondary btn-sm" title="Újraszámolás">
             ↻ Újraszámolás
           </button>
           <button id="deleteActiveBtn" class="btn btn-danger btn-sm" title="Zóna törlése">
@@ -1027,7 +1114,7 @@ input[type="range"] {
           </button>
         </div>
 
-        <div class="coords-section">
+        <div class="coords-section" id="coordsSection">
           <div class="panel-title-row">
             <h3>Sarokpontok koordinátái</h3>
             <button id="copyAllCoordsBtn" class="btn btn-ghost btn-xs">Összes másolása</button>
@@ -2404,9 +2491,43 @@ window.ZoneExport = {
     return `${alpha}${bb}${gg}${rr}`;
   },
 
+  _circleVertices(center, radiusKm, steps = 48) {
+    const R = 6371.0088;
+    const ang = radiusKm / R;
+    const lat1 = (center.lat * Math.PI) / 180;
+    const lon1 = (center.lon * Math.PI) / 180;
+    const pts = [];
+    for (let i = 0; i < steps; i++) {
+      const b = ((i * 360) / steps) * (Math.PI / 180);
+      const lat2 = Math.asin(
+        Math.sin(lat1) * Math.cos(ang) +
+          Math.cos(lat1) * Math.sin(ang) * Math.cos(b)
+      );
+      const lon2 =
+        lon1 +
+        Math.atan2(
+          Math.sin(b) * Math.sin(ang) * Math.cos(lat1),
+          Math.cos(ang) - Math.sin(lat1) * Math.sin(lat2)
+        );
+      pts.push({
+        lat: (lat2 * 180) / Math.PI,
+        lon: (lon2 * 180) / Math.PI,
+      });
+    }
+    return pts;
+  },
+
+  _zoneRingVertices(z) {
+    if (z.source === "plumber_circle" || !z.vertices || z.vertices.length < 3) {
+      return this._circleVertices(z.center, z.radius_km || 30, 48);
+    }
+    return z.vertices;
+  },
+
   toGeoJSON(zones) {
     const features = zones.map((z) => {
-      const ring = z.vertices.map((v) => [v.lon, v.lat]);
+      const verts = this._zoneRingVertices(z);
+      const ring = verts.map((v) => [v.lon, v.lat]);
       if (ring.length) ring.push(ring[0]);
       return {
         type: "Feature",
@@ -2415,7 +2536,7 @@ window.ZoneExport = {
           name: z.name,
           address: z.address || "",
           radius_km: z.radius_km,
-          vertex_count: z.vertices.length,
+          vertex_count: z.source === "plumber_circle" ? 0 : z.vertices.length,
           area_km2: z.area_km2 || 0,
           perimeter_km: z.perimeter_km || 0,
           color: z.color || "#2563eb",
@@ -2445,7 +2566,7 @@ window.ZoneExport = {
       ].join(","),
     ];
     for (const z of zones) {
-      z.vertices.forEach((v, idx) => {
+      if (z.source === "plumber_circle" || !z.vertices || !z.vertices.length) {
         rows.push(
           [
             this._csvCell(z.name),
@@ -2454,12 +2575,28 @@ window.ZoneExport = {
             Number(z.center.lon).toFixed(6),
             z.radius_km,
             z.area_km2 || 0,
-            idx + 1,
-            Number(v.lat).toFixed(6),
-            Number(v.lon).toFixed(6),
+            "kör",
+            Number(z.center.lat).toFixed(6),
+            Number(z.center.lon).toFixed(6),
           ].join(",")
         );
-      });
+      } else {
+        z.vertices.forEach((v, idx) => {
+          rows.push(
+            [
+              this._csvCell(z.name),
+              this._csvCell(z.address || ""),
+              Number(z.center.lat).toFixed(6),
+              Number(z.center.lon).toFixed(6),
+              z.radius_km,
+              z.area_km2 || 0,
+              idx + 1,
+              Number(v.lat).toFixed(6),
+              Number(v.lon).toFixed(6),
+            ].join(",")
+          );
+        });
+      }
     }
     return "\ufeff" + rows.join("\r\n");
   },
@@ -2469,11 +2606,13 @@ window.ZoneExport = {
       .map((z) => {
         const name = this._escapeXml(z.name);
         const desc = this._escapeXml(
-          `${z.address || ""} | ~${z.radius_km} km | ${z.vertices.length} sarokpont | ${z.area_km2 || 0} km²`
+          z.source === "plumber_circle"
+            ? `${z.address || ""} | ${z.radius_km} km sugarú kör | ${z.area_km2 || 0} km²`
+            : `${z.address || ""} | ~${z.radius_km} km | ${z.vertices.length} sarokpont | ${z.area_km2 || 0} km²`
         );
         const fillCol = this._hexToKmlColor(z.color, "55");
         const lineCol = this._hexToKmlColor(z.color, "ff");
-        const ring = [...z.vertices];
+        const ring = [...this._zoneRingVertices(z)];
         if (ring.length) ring.push(ring[0]);
         const coords = ring
           .map((v) => `${Number(v.lon).toFixed(6)},${Number(v.lat).toFixed(6)},0`)
@@ -2560,6 +2699,7 @@ ${placemarks}
   const SUPABASE_CFG_KEY = "melos_terkep_hu_supabase_v1";
 
   const state = {
+    activeTab: "towing", // "towing" (Autómentők) | "plumber" (Vízvezetékszerelők)
     storageMode: "local", // "supabase" | "sqlite" | "local"
     supabase: null, // { url, anonKey }
     useBackend: false,
@@ -2567,7 +2707,8 @@ ${placemarks}
     activeZoneId: null,
     defaultVertexCount: 6,
     defaultRadiusKm: 30,
-    distanceMode: "driving", // "driving" (Közúti) | "straight" (Légvonal)
+    plumberRadiusKm: 30,
+    distanceMode: "driving", // "driving" (Közúti) | "time" (Idő) | "straight" (Légvonal)
     clipHungary: true,
     showContour: true,
     showLabels: true,
@@ -2584,6 +2725,11 @@ ${placemarks}
 
   // --- DOM refs ---
   const el = {
+    categoryTabs: document.getElementById("categoryTabs"),
+    towingControls: document.getElementById("towingControls"),
+    plumberControls: document.getElementById("plumberControls"),
+    plumberRadiusSlider: document.getElementById("plumberRadiusSlider"),
+    plumberRadiusValue: document.getElementById("plumberRadiusValue"),
     storageBadge: document.getElementById("storageBadge"),
     shareLinkBtn: document.getElementById("shareLinkBtn"),
     addressInput: document.getElementById("addressInput"),
@@ -2603,6 +2749,12 @@ ${placemarks}
     saveNameBtn: document.getElementById("saveNameBtn"),
     colorSwatches: document.getElementById("colorSwatches"),
     zoneStats: document.getElementById("zoneStats"),
+    towingZoneActions: document.getElementById("towingZoneActions"),
+    circleRadiusEdit: document.getElementById("circleRadiusEdit"),
+    activeCircleSlider: document.getElementById("activeCircleSlider"),
+    activeCircleValue: document.getElementById("activeCircleValue"),
+    deleteCircleBtn: document.getElementById("deleteCircleBtn"),
+    coordsSection: document.getElementById("coordsSection"),
     coordsList: document.getElementById("coordsList"),
     copyAllCoordsBtn: document.getElementById("copyAllCoordsBtn"),
     recomputeBtn: document.getElementById("recomputeBtn"),
@@ -2674,15 +2826,29 @@ ${placemarks}
     return source === "osrm_time" || source === "fallback_time";
   }
 
+  function isPlumberZone(zone) {
+    return Boolean(zone && zone.source === "plumber_circle");
+  }
+
+  function getVisibleZones() {
+    return state.zones.filter((z) =>
+      state.activeTab === "plumber" ? isPlumberZone(z) : !isPlumberZone(z)
+    );
+  }
+
   function setLoading(loading, text = null) {
     state.isComputing = loading;
     el.loadingSpinner.classList.toggle("hidden", !loading);
     if (text) {
       el.mapStatusText.textContent = text;
     } else if (!loading) {
-      const unitLabel =
-        state.distanceMode === "time" ? "perces" : "km-es";
-      el.mapStatusText.textContent = `Kattints bárhová a térképen új ~${state.defaultRadiusKm} ${unitLabel} zóna kijelöléséhez`;
+      if (state.activeTab === "plumber") {
+        el.mapStatusText.textContent = `Kattints bárhová a térképen új ${state.plumberRadiusKm} km sugarú kör kijelöléséhez`;
+      } else {
+        const unitLabel =
+          state.distanceMode === "time" ? "perces" : "km-es";
+        el.mapStatusText.textContent = `Kattints bárhová a térképen új ~${state.defaultRadiusKm} ${unitLabel} zóna kijelöléséhez`;
+      }
     }
   }
 
@@ -2740,14 +2906,16 @@ ${placemarks}
       r: z.radius_km,
       k: z.color,
       s:
-        z.source === "osrm_time"
+        z.source === "plumber_circle"
+          ? "p"
+          : z.source === "osrm_time"
           ? "t"
           : z.source === "straight"
           ? "s"
           : z.source === "osrm"
           ? "o"
           : "f",
-      v: z.vertices.map((p) => [
+      v: (z.vertices || []).map((p) => [
         Number(p.lat.toFixed(5)),
         Number(p.lon.toFixed(5)),
       ]),
@@ -2762,21 +2930,32 @@ ${placemarks}
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return null;
       return arr
-        .filter((item) => item && Array.isArray(item.c) && Array.isArray(item.v) && item.v.length >= 3)
+        .filter((item) => item && Array.isArray(item.c) && (item.s === "p" || (Array.isArray(item.v) && item.v.length >= 3)))
         .map((item) => {
-          const vertices = item.v.map(([lat, lon]) => ({ lat: Number(lat), lon: Number(lon) }));
-          const metrics = window.ZoneGeo.polygonMetrics(vertices);
+          const isCircle = item.s === "p";
+          const radiusKm = Number(item.r || 30);
+          const vertices = isCircle
+            ? []
+            : item.v.map(([lat, lon]) => ({ lat: Number(lat), lon: Number(lon) }));
+          const metrics = isCircle
+            ? {
+                area_km2: Number((Math.PI * radiusKm * radiusKm).toFixed(2)),
+                perimeter_km: Number((2 * Math.PI * radiusKm).toFixed(2)),
+              }
+            : window.ZoneGeo.polygonMetrics(vertices);
           return {
             id: generateId(),
             name: String(item.n || "Megosztott zóna"),
             address: String(item.n || ""),
             center: { lat: Number(item.c[0]), lon: Number(item.c[1]) },
-            radius_km: Number(item.r || 30),
+            radius_km: radiusKm,
             vertex_count: vertices.length,
             color: String(item.k || "#2563eb"),
             clip_hungary: true,
             source:
-              item.s === "t"
+              item.s === "p"
+                ? "plumber_circle"
+                : item.s === "t"
                 ? "osrm_time"
                 : item.s === "s"
                 ? "straight"
@@ -2962,11 +3141,19 @@ ${placemarks}
     },
 
     async create(zonePayload) {
-      const metrics = window.ZoneGeo.polygonMetrics(zonePayload.vertices);
+      const isCircle = zonePayload.source === "plumber_circle";
+      const rKm = Number(zonePayload.radius_km || 30);
+      const metrics = isCircle
+        ? {
+            area_km2: Number((Math.PI * rKm * rKm).toFixed(2)),
+            perimeter_km: Number((2 * Math.PI * rKm).toFixed(2)),
+          }
+        : window.ZoneGeo.polygonMetrics(zonePayload.vertices || []);
       const enriched = {
         ...zonePayload,
         id: zonePayload.id || generateId(),
-        vertex_count: zonePayload.vertices.length,
+        vertices: isCircle ? [] : zonePayload.vertices || [],
+        vertex_count: isCircle ? 0 : (zonePayload.vertices || []).length,
         area_km2: metrics.area_km2,
         perimeter_km: metrics.perimeter_km,
         created_at: new Date().toISOString(),
@@ -2998,7 +3185,13 @@ ${placemarks}
         ...patch,
         updated_at: new Date().toISOString(),
       };
-      if (patch.vertices) {
+      const isCircle = (merged.source || existing.source) === "plumber_circle";
+      if (isCircle && patch.radius_km !== undefined) {
+        const rKm = Number(patch.radius_km);
+        merged.area_km2 = Number((Math.PI * rKm * rKm).toFixed(2));
+        merged.perimeter_km = Number((2 * Math.PI * rKm).toFixed(2));
+        merged.vertex_count = 0;
+      } else if (patch.vertices) {
         const metrics = window.ZoneGeo.polygonMetrics(patch.vertices);
         merged.area_km2 = metrics.area_km2;
         merged.perimeter_km = metrics.perimeter_km;
@@ -3006,7 +3199,11 @@ ${placemarks}
       }
       if (state.storageMode === "supabase") {
         const sbPatch = { ...patch, updated_at: merged.updated_at };
-        if (patch.vertices) {
+        if (isCircle && patch.radius_km !== undefined) {
+          sbPatch.area_km2 = merged.area_km2;
+          sbPatch.perimeter_km = merged.perimeter_km;
+          sbPatch.vertex_count = 0;
+        } else if (patch.vertices) {
           sbPatch.area_km2 = merged.area_km2;
           sbPatch.perimeter_km = merged.perimeter_km;
           sbPatch.vertex_count = merged.vertex_count;
@@ -3056,7 +3253,74 @@ ${placemarks}
     clearZoneLayers(zone.id);
 
     const isActive = zone.id === state.activeZoneId;
-    const latlngs = zone.vertices.map((v) => [v.lat, v.lon]);
+
+    // --- Vízvezetékszerelők: smooth geodesic circle, no vertex markers ---
+    if (isPlumberZone(zone)) {
+      const circle = L.circle([zone.center.lat, zone.center.lon], {
+        radius: Number(zone.radius_km || 30) * 1000,
+        color: zone.color,
+        weight: isActive ? 3.5 : 2,
+        fillColor: zone.color,
+        fillOpacity: isActive ? 0.22 : 0.12,
+      }).addTo(map);
+
+      circle.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        selectZone(zone.id, false);
+      });
+
+      const centerIcon = L.divIcon({
+        className: "",
+        html: `<div class="center-marker" style="border-color:${zone.color};cursor:${isActive ? "grab" : "pointer"}"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      });
+      const centerMarker = L.marker([zone.center.lat, zone.center.lon], {
+        icon: centerIcon,
+        draggable: isActive,
+        zIndexOffset: isActive ? 500 : 100,
+      }).addTo(map);
+      centerMarker.bindTooltip(
+        `<strong>${escapeHtml(zone.name)}</strong><br>${zone.radius_km} km sugarú kör`,
+        { direction: "top", offset: [0, -8] }
+      );
+      centerMarker.on("click", (e) => {
+        L.DomEvent.stopPropagation(e);
+        selectZone(zone.id, false);
+      });
+
+      if (isActive) {
+        centerMarker.on("drag", (ev) => {
+          const pos = ev.target.getLatLng();
+          zone.center = {
+            lat: Number(pos.lat.toFixed(6)),
+            lon: Number(pos.lng.toFixed(6)),
+          };
+          circle.setLatLng(pos);
+        });
+        centerMarker.on("dragend", async () => {
+          try {
+            const updated = await Store.update(zone.id, { center: zone.center });
+            replaceZoneInState(updated);
+            if (!state.useBackend) saveZonesToLocalStorage();
+            showToast("Kör középpontja elmentve");
+          } catch (err) {
+            showToast("Mentési hiba: " + err.message);
+          }
+        });
+      }
+
+      state.layersByZoneId.set(zone.id, {
+        polygon: circle,
+        contour: null,
+        centerMarker,
+        vertexMarkers: [],
+      });
+      return;
+    }
+
+    // --- Autómentők: 4–6 vertex polygon + draggable corner markers ---
+    const latlngs = (zone.vertices || []).map((v) => [v.lat, v.lon]);
 
     let contourLayer = null;
     if (state.showContour && zone.raw_contour && zone.raw_contour.length >= 4) {
@@ -3105,7 +3369,7 @@ ${placemarks}
 
     const vertexMarkers = [];
     if (isActive) {
-      zone.vertices.forEach((v, idx) => {
+      (zone.vertices || []).forEach((v, idx) => {
         const icon = L.divIcon({
           className: "",
           html: `<div class="vertex-marker" style="background:${zone.color}">P${idx + 1}</div>`,
@@ -3176,7 +3440,7 @@ ${placemarks}
     for (const id of Array.from(state.layersByZoneId.keys())) {
       clearZoneLayers(id);
     }
-    state.zones.forEach((z) => renderZoneOnMap(z));
+    getVisibleZones().forEach((z) => renderZoneOnMap(z));
   }
 
   // --- Sidebar Rendering ---
@@ -3240,18 +3504,21 @@ ${placemarks}
 
   function renderActiveZonePanel() {
     const zone = getActiveZone();
-    if (!zone) {
+    if (!zone || (state.activeTab === "plumber") !== isPlumberZone(zone)) {
       el.activeZonePanel.classList.add("hidden");
       return;
     }
     el.activeZonePanel.classList.remove("hidden");
     el.zoneNameInput.value = zone.name;
 
+    const isCircle = isPlumberZone(zone);
     const isStraight = zone.source === "straight";
     const isOsrmTime = zone.source === "osrm_time";
     const isFallbackTime = zone.source === "fallback_time";
     const isFallback = zone.source === "fallback" || isFallbackTime;
-    el.activeSourceBadge.textContent = isOsrmTime
+    el.activeSourceBadge.textContent = isCircle
+      ? "🔵 Légvonal kör"
+      : isOsrmTime
       ? "⏱️ OSRM idő"
       : isFallbackTime
       ? "Idő becslés"
@@ -3263,11 +3530,43 @@ ${placemarks}
     el.activeSourceBadge.classList.toggle("fallback", isFallback);
     el.activeSourceBadge.classList.toggle("straight", isStraight);
     el.activeSourceBadge.classList.toggle("time", isOsrmTime);
+    el.activeSourceBadge.classList.toggle("circle", isCircle);
 
     renderColorSwatches(zone.color);
 
+    if (isCircle) {
+      const rKm = Number(zone.radius_km || 30);
+      const areaKm2 = Math.PI * rKm * rKm;
+      el.zoneStats.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">Sugár</div>
+          <div class="stat-val">${rKm} km</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Átmérő</div>
+          <div class="stat-val">${rKm * 2} km</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Terület</div>
+          <div class="stat-val">${areaKm2.toFixed(0)} km²</div>
+        </div>
+      `;
+      if (el.towingZoneActions) el.towingZoneActions.classList.add("hidden");
+      if (el.coordsSection) el.coordsSection.classList.add("hidden");
+      if (el.circleRadiusEdit) {
+        el.circleRadiusEdit.classList.remove("hidden");
+        el.activeCircleSlider.value = String(rKm);
+        el.activeCircleValue.textContent = `${rKm} km`;
+      }
+      return;
+    }
+
+    if (el.towingZoneActions) el.towingZoneActions.classList.remove("hidden");
+    if (el.coordsSection) el.coordsSection.classList.remove("hidden");
+    if (el.circleRadiusEdit) el.circleRadiusEdit.classList.add("hidden");
+
     const avgRadius =
-      zone.vertices.reduce(
+      (zone.vertices || []).reduce(
         (acc, v) =>
           acc +
           window.ZoneGeo.haversineKm(
@@ -3277,7 +3576,7 @@ ${placemarks}
             v.lon
           ),
         0
-      ) / Math.max(1, zone.vertices.length);
+      ) / Math.max(1, (zone.vertices || []).length);
 
     el.zoneStats.innerHTML = `
       <div class="stat-card">
@@ -3296,25 +3595,31 @@ ${placemarks}
 
     document.querySelectorAll("[data-resimplify]").forEach((btn) => {
       const n = Number(btn.getAttribute("data-resimplify"));
-      btn.classList.toggle("active", n === zone.vertices.length);
+      btn.classList.toggle("active", n === (zone.vertices || []).length);
     });
 
     renderCoordsList(zone);
   }
 
   function renderZonesList() {
-    el.zonesCount.textContent = String(state.zones.length);
-    if (!state.zones.length) {
+    const visible = getVisibleZones();
+    el.zonesCount.textContent = String(visible.length);
+    if (!visible.length) {
       el.zonesList.innerHTML = `
         <div class="empty-state">
-          Kattints a térképre Magyarországon belül, vagy keress egy címet fent!
+          ${
+            state.activeTab === "plumber"
+              ? "Kattints a térképre vagy keress egy címet fent egy kör kijelöléséhez!"
+              : "Kattints a térképre Magyarországon belül, vagy keress egy címet fent!"
+          }
         </div>
       `;
       return;
     }
 
     el.zonesList.innerHTML = "";
-    state.zones.forEach((z) => {
+    visible.forEach((z) => {
+      const isCircle = isPlumberZone(z);
       const card = document.createElement("div");
       card.className = "zone-card" + (z.id === state.activeZoneId ? " active" : "");
       card.innerHTML = `
@@ -3325,12 +3630,12 @@ ${placemarks}
           </div>
           <div class="zone-card-actions">
             <button type="button" class="rename-icon-btn" title="Zóna átnevezése">✏️</button>
-            <span class="value-pill">${z.vertices.length} szög</span>
+            <span class="value-pill">${isCircle ? `${z.radius_km} km kör` : `${(z.vertices || []).length} szög`}</span>
           </div>
         </div>
         <div class="zone-card-sub">
-          <span>~${z.radius_km} ${isTimeSource(z.source) ? "perc" : "km"} • ${Number(z.area_km2).toFixed(0)} km²</span>
-          <span>${z.source === "osrm_time" ? "OSRM idő" : z.source === "fallback_time" ? "Idő becslés" : z.source === "straight" ? "Légvonal" : z.source === "osrm" ? "OSRM" : "Becslés"}</span>
+          <span>${isCircle ? `${z.radius_km} km légvonal` : `~${z.radius_km} ${isTimeSource(z.source) ? "perc" : "km"}`} • ${Number(z.area_km2).toFixed(0)} km²</span>
+          <span>${isCircle ? "Kör" : z.source === "osrm_time" ? "OSRM idő" : z.source === "fallback_time" ? "Idő becslés" : z.source === "straight" ? "Légvonal" : z.source === "osrm" ? "OSRM" : "Becslés"}</span>
         </div>
       `;
 
@@ -3392,6 +3697,60 @@ ${placemarks}
   }
 
   async function createZoneAt(lat, lon, knownName = "", knownAddress = "") {
+    // --- Vízvezetékszerelők tab: instant X km straight-line circle, no corner vertices ---
+    if (state.activeTab === "plumber") {
+      const rKm = state.plumberRadiusKm;
+      const instantName =
+        knownName ||
+        (window.HuPlaces ? window.HuPlaces.nearestPlace(lat, lon) : "") ||
+        `Szerelő #${getVisibleZones().length + 1}`;
+
+      let saved;
+      try {
+        saved = await Store.create({
+          name: instantName,
+          address: knownAddress || instantName,
+          center: { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) },
+          radius_km: rKm,
+          vertex_count: 0,
+          color: nextColor(),
+          clip_hungary: false,
+          source: "plumber_circle",
+          vertices: [],
+          raw_contour: [],
+        });
+      } catch (err) {
+        showToast("Hiba a kör létrehozásakor: " + err.message, 3500);
+        return;
+      }
+
+      const zoneId = saved.id;
+      state.zones.unshift(saved);
+      if (!state.useBackend) saveZonesToLocalStorage();
+      selectZone(zoneId, true);
+
+      if (!knownName) {
+        window.ZoneGeo.reverseGeocodeHungary(lat, lon)
+          .then(async (revName) => {
+            if (!revName) return;
+            const current = state.zones.find((z) => z.id === zoneId);
+            if (!current || current.name !== instantName) return;
+            const updated = await Store.update(zoneId, {
+              name: revName,
+              address: revName,
+            });
+            replaceZoneInState(updated);
+            if (!state.useBackend) saveZonesToLocalStorage();
+            renderZoneOnMap(updated);
+            if (state.activeZoneId === zoneId) renderActiveZonePanel();
+            renderZonesList();
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
+    // --- Autómentők tab: 4–6 vertex polygon ---
     const radiusKm = state.defaultRadiusKm;
     const vertexCount = state.defaultVertexCount;
     const clipHungary = state.clipHungary;
@@ -3600,7 +3959,8 @@ ${placemarks}
       clearZoneLayers(zone.id);
       state.zones = state.zones.filter((z) => z.id !== zone.id);
       if (!state.useBackend) saveZonesToLocalStorage();
-      state.activeZoneId = state.zones.length ? state.zones[0].id : null;
+      const visible = getVisibleZones();
+      state.activeZoneId = visible.length ? visible[0].id : null;
       renderAllZonesOnMap();
       renderActiveZonePanel();
       renderZonesList();
@@ -3800,6 +4160,79 @@ ${placemarks}
     }
   });
 
+  function switchTab(tab) {
+    if (tab !== "towing" && tab !== "plumber") return;
+    state.activeTab = tab;
+    if (el.categoryTabs) {
+      el.categoryTabs.querySelectorAll(".cat-tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+    }
+    const isPlumber = tab === "plumber";
+    if (el.towingControls) el.towingControls.classList.toggle("hidden", isPlumber);
+    if (el.plumberControls) el.plumberControls.classList.toggle("hidden", !isPlumber);
+
+    const visible = getVisibleZones();
+    state.activeZoneId = visible.length ? visible[0].id : null;
+    renderAllZonesOnMap();
+    renderActiveZonePanel();
+    renderZonesList();
+    if (!state.isComputing) setLoading(false);
+  }
+
+  if (el.categoryTabs) {
+    el.categoryTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-tab");
+      if (!btn) return;
+      switchTab(btn.dataset.tab);
+    });
+  }
+
+  if (el.plumberRadiusSlider) {
+    el.plumberRadiusSlider.addEventListener("input", () => {
+      state.plumberRadiusKm = Number(el.plumberRadiusSlider.value);
+      if (el.plumberRadiusValue) {
+        el.plumberRadiusValue.textContent = `${state.plumberRadiusKm} km`;
+      }
+      if (!state.isComputing) setLoading(false);
+    });
+  }
+
+  if (el.activeCircleSlider) {
+    el.activeCircleSlider.addEventListener("input", () => {
+      const zone = getActiveZone();
+      if (!zone || !isPlumberZone(zone)) return;
+      const newR = Number(el.activeCircleSlider.value);
+      zone.radius_km = newR;
+      zone.area_km2 = Number((Math.PI * newR * newR).toFixed(2));
+      zone.perimeter_km = Number((2 * Math.PI * newR).toFixed(2));
+      if (el.activeCircleValue) el.activeCircleValue.textContent = `${newR} km`;
+      const bundle = state.layersByZoneId.get(zone.id);
+      if (bundle && bundle.polygon && bundle.polygon.setRadius) {
+        bundle.polygon.setRadius(newR * 1000);
+      }
+      renderActiveZonePanel();
+      renderZonesList();
+    });
+
+    el.activeCircleSlider.addEventListener("change", async () => {
+      const zone = getActiveZone();
+      if (!zone || !isPlumberZone(zone)) return;
+      try {
+        const updated = await Store.update(zone.id, { radius_km: zone.radius_km });
+        replaceZoneInState(updated);
+        if (!state.useBackend) saveZonesToLocalStorage();
+        showToast(`Kör sugara elmentve (${zone.radius_km} km)`);
+      } catch (err) {
+        showToast("Mentési hiba: " + err.message);
+      }
+    });
+  }
+
+  if (el.deleteCircleBtn) {
+    el.deleteCircleBtn.addEventListener("click", deleteActiveZone);
+  }
+
   function updateSliderDisplay() {
     const isTime = state.distanceMode === "time";
     el.radiusValue.textContent = isTime
@@ -3909,15 +4342,14 @@ ${placemarks}
 
   document.querySelectorAll("[data-export-all]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (!state.zones.length) {
+      const visible = getVisibleZones();
+      if (!visible.length) {
         showToast("Nincs mentett zóna az exportáláshoz");
         return;
       }
-      window.ZoneExport.downloadZones(
-        btn.dataset.exportAll,
-        state.zones,
-        "osszes-zona"
-      );
+      const prefix =
+        state.activeTab === "plumber" ? "vizvezetekszerelok" : "automentok";
+      window.ZoneExport.downloadZones(btn.dataset.exportAll, visible, prefix);
     });
   });
 
@@ -3994,9 +4426,12 @@ ${placemarks}
       }
 
       state.zones = await Store.list();
-      if (state.zones.length) {
-        state.activeZoneId = state.zones[0].id;
-        if (state.storageMode === "local") syncUrlHash();
+      const visible = getVisibleZones();
+      if (visible.length) {
+        state.activeZoneId = visible[0].id;
+      }
+      if (state.zones.length && state.storageMode === "local") {
+        syncUrlHash();
       }
       renderAllZonesOnMap();
       renderActiveZonePanel();
